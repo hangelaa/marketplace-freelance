@@ -37,6 +37,16 @@ DDL = [
        ProposedAmount NUMERIC NOT NULL CHECK (ProposedAmount > 0), CoverLetter TEXT NOT NULL, EstimatedHours NUMERIC, EstimatedDurationDays INTEGER,
        ProposalStatus TEXT NOT NULL DEFAULT 'Pending', CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (ProjectID, FreelancerID))""",
     "CREATE UNIQUE INDEX dbo.UX_OneAccepted ON Proposals(ProjectID) WHERE ProposalStatus = 'Accepted'",
+    # جدول‌های تکلیف ۵ (migration_assignment05.sql)
+    """CREATE TABLE dbo.ProjectMessages (MessageID INTEGER PRIMARY KEY AUTOINCREMENT, ProjectID INTEGER NOT NULL, SenderID INTEGER NOT NULL,
+       Body TEXT NOT NULL, SentAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, ReadAt TEXT)""",
+    """CREATE TABLE dbo.ProjectSubmissions (SubmissionID INTEGER PRIMARY KEY AUTOINCREMENT, ProjectID INTEGER NOT NULL, VersionNumber INTEGER NOT NULL,
+       Description TEXT NOT NULL, ResultURL TEXT NOT NULL, SubmissionStatus TEXT NOT NULL DEFAULT 'Pending Review',
+       SubmittedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, ReviewedAt TEXT, ReviewNote TEXT, UNIQUE (ProjectID, VersionNumber))""",
+    "CREATE UNIQUE INDEX dbo.UX_OnePending ON ProjectSubmissions(ProjectID) WHERE SubmissionStatus = 'Pending Review'",
+    """CREATE TABLE dbo.Reviews (ReviewID INTEGER PRIMARY KEY AUTOINCREMENT, ProjectID INTEGER NOT NULL, ReviewerID INTEGER NOT NULL,
+       RevieweeID INTEGER NOT NULL, Rating INTEGER NOT NULL CHECK (Rating BETWEEN 1 AND 5), Feedback TEXT,
+       CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (ProjectID, ReviewerID), CHECK (ReviewerID <> RevieweeID))""",
 ]
 
 

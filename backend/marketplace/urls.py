@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import catalog, profile, projects, proposals
+from . import catalog, messaging, profile, projects, proposals, reviews, search, workspace
 
 urlpatterns = [
     # داده‌های مرجع
@@ -19,4 +19,19 @@ urlpatterns = [
     path("proposals/<int:proposal_id>/reject/", proposals.reject_proposal),
     # پروفایل
     path("profile/", profile.profile),
+    path("users/<int:user_id>/", profile.public_profile),
+    # جستجو
+    path("search/suggestions/", search.suggestions),
+    # فضای کاری و چرخه‌ی حیات
+    path("my/workspaces/", workspace.my_workspaces),
+    path("projects/<int:project_id>/workspace/", workspace.workspace),
+    path("projects/<int:project_id>/submissions/", workspace.submit_work),
+    path("projects/<int:project_id>/approve/", workspace.approve_work),
+    path("projects/<int:project_id>/request-revision/", workspace.request_revision),
+    path("projects/<int:project_id>/cancel/", workspace.cancel_project),
+    # پیام‌ها
+    path("projects/<int:project_id>/messages/", messaging.project_messages),
+    path("my/unread/", messaging.my_unread),
+    # امتیاز و نظر
+    path("projects/<int:project_id>/reviews/", reviews.project_reviews),
 ]

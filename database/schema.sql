@@ -244,44 +244,6 @@ CREATE INDEX IX_Proposals_FreelancerID ON dbo.Proposals(FreelancerID);
 CREATE INDEX IX_Proposals_ProjectID ON dbo.Proposals(ProjectID);
 GO
 
-/*
-    Business-rule triggers.
-    These are included because SQL CHECK constraints cannot safely validate
-    conditions that depend on rows in other tables.
-*/
-
-CREATE TRIGGER TR_Users_HashPassword
-ON dbo.Users
-INSTEAD OF INSERT
-AS
-BEGIN
-    SET NOCOUNT ON;
-
-    INSERT INTO dbo.Users
-    (
-        FirstName,
-        LastName,
-        Email,
-        Mobile,
-        PasswordHash,
-        AccountStatus,
-        UserType
-    )
-    SELECT
-        FirstName,
-        LastName,
-        Email,
-        Mobile,
-        CONVERT(
-            NVARCHAR(255),
-            HASHBYTES('SHA2_256', PasswordHash),
-            2
-        ),
-        AccountStatus,
-        UserType
-    FROM inserted;
-END;
-GO
 
 /* Admin accounts must reference Users marked as Admin */
 CREATE TRIGGER dbo.TR_AdminAccounts_RequireAdminUser

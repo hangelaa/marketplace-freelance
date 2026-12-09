@@ -2,7 +2,8 @@
 from django.db import transaction
 
 from .catalog import check_skills_exist
-from .common import Form, endpoint, execute, fetch_all, fetch_one, read_json, require_regular_user
+from .common import ApiError, Form, endpoint, execute, fetch_all, fetch_one, read_json, require_regular_user
+from .reviews import reputation
 
 
 def load_profile(user_id):
@@ -35,7 +36,7 @@ def profile(request):
     require_regular_user(request)
     user_id = request.user.pk
     if request.method == "GET":
-        return load_profile(user_id)
+        return {**load_profile(user_id), **reputation(user_id)}
 
     form = Form(read_json(request))
     first_name = form.text("first_name", "نام", 100)
@@ -57,4 +58,15 @@ def profile(request):
         execute("DELETE FROM dbo.UserSkills WHERE UserID = %s", [user_id])
         for skill_id in skill_ids:
             execute("INSERT INTO dbo.UserSkills (UserID, SkillID) VALUES (%s, %s)", [user_id, skill_id])
-    return load_profile(user_id)
+    return {**load_profile(user_id), **reputation(user_id)}
+
+
+@endpoint("GET")
+def public_profile(request, user_id):
+    """GET /api/users/<id>/ ← پروفایل قابل انتشار یک کاربر (بدون ایمیل) همراه میانگین امتیاز و نظرات دریافتی."""
+    row = fetch_one("SELECT UserType FROM dbo.Users WHERE UserID = %s", [user_id])
+    if row is None or row["UserType"] != "Regular":
+        raise ApiError(404, "کاربر یافت نشد.")
+    data = load_profile(user_id)
+    del data["email"]
+    return {**data, **reputation(user_id)}

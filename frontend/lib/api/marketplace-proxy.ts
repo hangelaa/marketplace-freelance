@@ -2,11 +2,17 @@ import { djangoOrigin } from "@/lib/auth/proxy";
 
 const rules: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^(categories|skills)\/$/, methods: ["GET"] },
-  { pattern: /^my\/(projects|proposals)\/$/, methods: ["GET"] },
+  { pattern: /^my\/(projects|proposals|workspaces|unread)\/$/, methods: ["GET"] },
+  { pattern: /^profile\/$/, methods: ["GET", "PUT"] },
+  { pattern: /^users\/[1-9]\d*\/$/, methods: ["GET"] },
+  { pattern: /^search\/suggestions\/$/, methods: ["GET"] },
   { pattern: /^projects\/$/, methods: ["GET", "POST"] },
   { pattern: /^projects\/[1-9]\d*\/$/, methods: ["GET", "PUT"] },
   { pattern: /^projects\/[1-9]\d*\/publish\/$/, methods: ["POST"] },
   { pattern: /^projects\/[1-9]\d*\/proposals\/$/, methods: ["GET", "POST"] },
+  { pattern: /^projects\/[1-9]\d*\/workspace\/$/, methods: ["GET"] },
+  { pattern: /^projects\/[1-9]\d*\/(submissions|approve|request-revision|cancel)\/$/, methods: ["POST"] },
+  { pattern: /^projects\/[1-9]\d*\/(messages|reviews)\/$/, methods: ["GET", "POST"] },
   { pattern: /^proposals\/[1-9]\d*\/(accept|reject|withdraw)\/$/, methods: ["POST"] },
 ];
 function json(data: object, status: number) {
@@ -39,9 +45,11 @@ export async function proxyMarketplace(request: Request, segments: string[]): Pr
       if (csrf) headers.set("X-CSRFToken", csrf);
     }
     const query = new URLSearchParams();
-    if (path === "projects/" && !write) {
+    if (!write) {
       const incoming = new URL(request.url).searchParams;
-      for (const key of ["q", "category", "page", "page_size"]) {
+      const keys = path === "projects/" ? ["q", "category", "skill", "pricing_type", "min_budget", "max_budget", "sort", "page", "page_size"]
+        : path === "search/suggestions/" ? ["q"] : /^projects\/[1-9]\d*\/messages\/$/.test(path) ? ["after_id", "limit"] : [];
+      for (const key of keys) {
         const value = incoming.get(key);
         if (value !== null) query.set(key, value);
       }

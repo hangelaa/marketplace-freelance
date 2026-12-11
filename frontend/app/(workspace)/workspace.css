@@ -130,6 +130,24 @@
 .marketplace .pm-proposal-disclosure .pm-text { background: var(--background); padding: 16px; border-radius: 10px; margin: 12px 0 0; }
 @media (max-width: 600px) { .marketplace .pm-proposal-row { padding: 20px; } .marketplace .pm-proposal-summary { flex-direction: column; gap: 12px; } .marketplace .pm-proposal-amount { text-align: start; } }
 .marketplace .pm-footer { color: var(--muted-foreground); font-size: 11px; text-align: center; padding: 0 20px 24px; }
+.marketplace .pm-unread-badge { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; min-height: 24px; margin-top: 8px; padding-inline: 7px; border-radius: 8px; background: var(--primary); color: var(--primary-foreground); font-size: 11px; }
+.marketplace .pm-workspace-tabs { display: flex; gap: 12px; flex-wrap: wrap; }
+.marketplace .pm-deliveries, .marketplace .pm-review-list { list-style: none; margin: 0; padding: 0; }
+.marketplace .pm-deliveries > li + li, .marketplace .pm-review-list > li + li { border-top: 1px solid var(--border); }
+.marketplace .pm-review-list > li { padding-block: 16px; }
+.marketplace .pm-review-list > li:first-child { padding-top: 0; }
+.marketplace .pm-rating { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); white-space: nowrap; font-size: 13px; }
+.marketplace .pm-action-fields { padding: 0; border: 0; margin: 0; min-width: 0; }
+.marketplace .pm-message-list { display: flex; flex-direction: column; gap: 16px; max-height: 520px; overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
+.marketplace .pm-message { align-self: flex-end; max-width: 85%; min-width: 140px; border: 1px solid var(--border); border-radius: 15px; padding: 12px 16px; background: var(--background); }
+.marketplace .pm-message--mine { align-self: flex-start; background: var(--secondary); border-color: var(--violet-border); }
+.marketplace .pm-message .pm-link { min-height: 32px; }
+.marketplace .pm-message .pm-text { margin-block: 8px; }
+.marketplace .pm-search-suggestions { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
+.marketplace .pm-search-suggestions summary { min-height: 44px; cursor: pointer; color: var(--primary); font-size: 13px; }
+.marketplace .pm-search-suggestions button.pm-tag { min-height: 44px; cursor: pointer; }
+.marketplace .pm-search-suggestions .pm-tags { column-gap: 16px; }
+@media (max-width: 600px) { .marketplace .pm-workspace-tabs > button { flex: 1 1 100%; } .marketplace .pm-message { max-width: 95%; } }
 .marketplace .pm-unavailable { max-width: 600px; padding: 40px; margin: 64px auto; }
 .marketplace .pm-unavailable h1 { font-size: 26px; font-weight: 800; }
 .marketplace .pm-unavailable p { color: var(--muted-foreground); margin-block: 16px 24px; }

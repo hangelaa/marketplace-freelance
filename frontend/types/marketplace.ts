@@ -1,5 +1,5 @@
 export interface CatalogItem { id: number; name: string }
-export type ProjectStatus = "Draft" | "Open" | "In Progress" | "Completed" | "Cancelled";
+export type ProjectStatus = "Draft" | "Open" | "In Progress" | "Submitted" | "Requested Revision" | "Completed" | "Cancelled";
 export type ProposalStatus = "Pending" | "Accepted" | "Rejected" | "Withdrawn";
 export type PricingType = "Fixed" | "Hourly";
 export interface Project {
@@ -36,11 +36,46 @@ export interface MyProposal extends Proposal {
 export interface ProposalPayload { amount: string; cover_letter: string; estimated_days: number; estimated_hours?: string | null }
 export interface Results<T> { results: T[] }
 export interface ProjectPage extends Results<Project> { page: number; page_size: number; total: number }
-export interface Profile {
-  first_name: string; last_name: string; email: string;
-  professional_title: string | null; bio: string | null; location: string | null; skills: CatalogItem[];
+export interface Review {
+  id: number; project: { id: number; title: string }; reviewer: { id: number; name: string };
+  rating: number; feedback: string | null; created_at: string;
 }
-export interface ProfilePayload {
+export interface Reputation {
+  rating: { average: number | null; count: number }; reviews: Review[];
+  completed_as_freelancer: number; completed_as_client: number;
+}
+export interface PublicProfile extends Reputation {
   first_name: string; last_name: string; professional_title: string | null;
-  bio: string | null; location: string | null; skill_ids: number[];
+  bio: string | null; location: string | null; skills: CatalogItem[];
+}
+export interface Profile extends PublicProfile { email: string }
+export interface ProfilePayload {
+  first_name: string; last_name: string; professional_title: string;
+  bio: string; location: string; skill_ids: number[];
+}
+export interface WorkspaceSummary {
+  project_id: number; title: string; status: ProjectStatus; my_role: "client" | "freelancer";
+  other_party: string; agreed_amount: string; pricing_type: PricingType; unread_messages: number;
+}
+export interface Submission {
+  id: number; version: number; description: string; result_url: string;
+  status: "Pending Review" | "Approved" | "Revision Requested";
+  submitted_at: string; reviewed_at: string | null; review_note: string | null;
+}
+export interface ProjectWorkspace {
+  project: Project; client: { id: number; name: string };
+  freelancer: { id: number; name: string; professional_title: string | null };
+  agreement: { pricing_type: PricingType; amount: string; estimated_days: number; estimated_hours: string | null };
+  status: ProjectStatus; my_role: "client" | "freelancer"; unread_messages: number;
+  actions: ("send_message" | "submit_work" | "approve" | "request_revision" | "review")[];
+  submissions: Submission[];
+}
+export interface ProjectMessage {
+  id: number; body: string; sender: { id: number; name: string }; is_mine: boolean;
+  sent_at: string; read_at: string | null;
+}
+export interface ProjectReviews extends Results<Review> { my_review: Review | null; can_review: boolean }
+export interface UnreadMessages { total: number; projects: { project_id: number; unread: number }[] }
+export interface SearchSuggestions {
+  projects: { id: number; title: string }[]; skills: CatalogItem[]; categories: CatalogItem[];
 }

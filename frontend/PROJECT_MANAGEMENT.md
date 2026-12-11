@@ -8,7 +8,10 @@
 - `/projects/`: freelancer discovery, backend title/description search, category filtering and backend pagination.
 - `/projects/[id]/`: shared detail. Owners review received proposals; eligible non-owners submit proposals.
 - `/my/proposals/`: sent proposals, status tracking, local filtering and confirmed withdrawal.
-- `/profile/`: view and edit the user profile (first/last name, professional title, bio, location, skills). Email is read-only. Admin accounts get a 403 state.
+- `/workspaces/`: accepted collaborations, role/status, agreed amount and per-project unread count.
+- `/workspaces/[id]/`: shared agreement, versioned deliveries, revision/approval, project conversation and completion reviews. Actions follow the backend `actions[]` response.
+- `/profile/`: edit own name, professional title, bio, location and skills; email is read-only.
+- `/users/[id]/`: authenticated public profile without email, real reputation and recent reviews.
 - `/welcome/` is preserved as the post-login entry. After session verification it routes freelancer intent to `/projects/`; employer or unspecified intent goes to `/my/projects/`. Both workspaces remain reachable from shared navigation.
 
 Registration, login, password recovery, role selection, Django sessions and CSRF remain the existing mechanisms. No second identity store, bearer token, role mutation or credential storage is introduced. Employer/freelancer are workflow intentions; a Regular account may use both. Admin/ownership restrictions are enforced by Django. The form establishes participation permission through the existing `GET /api/my/projects/` endpoint, not the onboarding cookie.
@@ -46,7 +49,11 @@ The browser bridge `/api/marketplace/...` maps only an explicit path/method allo
 | `proposals/<id>/withdraw/` | POST | Withdraw own Pending |
 | `profile/` | GET, PUT | User profile view and edit |
 
-Session cookies, all Set-Cookie flags, Origin checks and CSRF validation are preserved. The bridge is not an open proxy: arbitrary URLs, paths or methods cannot be forwarded. Reads are private/no-store; requests have bounded timeouts. Discovery forwards only supported `q`, `category`, `page`, `page_size` query fields. JSON field errors remain connected to inputs; 401 returns to login, 403/404 display explicit permission/not-found states, and 409 preserves useful draft information.
+Session cookies, all Set-Cookie flags, Origin checks and CSRF validation are preserved. The bridge is not an open proxy: arbitrary URLs, paths or methods cannot be forwarded. Reads are private/no-store; requests have bounded timeouts. Discovery forwards `q`, `category`, `skill`, `pricing_type`, `min_budget`, `max_budget`, `sort`, `page` and `page_size`. Suggestions forward only `q`; messages forward only `after_id` and `limit`. JSON field errors remain connected to inputs; 401 returns to login, 403/404 display explicit permission/not-found states, and 409 preserves useful draft information.
+
+New allowlisted routes: GET/PUT `profile/`; GET `users/<id>/`, `search/suggestions/`, `my/workspaces/`, `my/unread/`, `projects/<id>/workspace/`; GET/POST `projects/<id>/messages/` and `reviews/`; POST `projects/<id>/submissions/`, `approve/`, `request-revision/` and `cancel/`.
+
+The shell reads unread totals every 30 seconds in the visible browser tab. Only an open conversation polls messages (every 8 seconds); opening other workspace sections never reads/marks messages. The conversation initially requests the latest 200 messages and merges subsequent windows by ID, preserving messages already loaded in this visit and updating read receipts. It does not claim older-message pagination. Drafts survive switching workspace sections. No WebSocket service, global message store or new dependency is introduced.
 
 ## Mutation rules and UX
 
@@ -62,14 +69,16 @@ Session cookies, all Set-Cookie flags, Origin checks and CSRF validation are pre
 
 ## Existing backend boundaries
 
-- No project delete, cancel, complete, reopen, archive or arbitrary status-transition endpoint. These statuses are displayed when returned; no unsupported action buttons exist.
-- No attachments, milestones, payments, chat, reviews, separate requirement fields or freelancer directory in this module.
+- The updated backend supports cancellation of owned Draft/Open projects, delivery, revision and final approval. It has no project delete, reopen, archive or arbitrary status-transition endpoint.
+- Delivery uses an HTTP(S) result link, not an uploaded file. No attachments, milestones, payments, separate requirement fields or freelancer directory are added.
 - Currency is absent from the API/schema. Amounts retain exact decimal-string values without inventing USD, rial or toman.
-- `my/projects/`, `my/proposals/` and received proposals return complete unpaginated results. Local filters/sorts apply to that complete result. Discovery uses real backend pagination and its fixed newest-created ordering; no unsupported server sorting is advertised.
+- `my/projects/`, `my/proposals/`, `my/workspaces/` and received proposals return complete unpaginated results. Local filters/sorts apply to those complete results. Discovery uses real backend pagination and the backend-supported newest/oldest/budget ordering.
 - Dates submit Gregorian ISO `YYYY-MM-DD`; visible dates use the existing Persian locale with Tehran timezone. A past stored deadline must be cleared or updated to satisfy existing backend edit validation.
 - The backend has no idempotency-key facility for project creation. The UI prevents repeated pending clicks and blind retries after an uncertain response, but cannot guarantee cross-tab/server-wide deduplication.
 
 ## Validation boundary
+
+The workspace/profile/search extension targets the backend feature branch `origin/feature/workspace-messaging-reviews` at `0ae7117`, verified with `git fetch origin`. That backend is not merged into this Frontend checkout. Its accompanying database migration must be applied through the backend deployment workflow; no backend files, database records or migrations were changed here. Lint and production build (including TypeScript) passed for the new routes. No tests were added or run. No backend listener was available on the configured default port 8000, so authenticated rendering, persistence and lifecycle interactions are not verified for this extension. The earlier evidence below applies only to the earlier project-management implementation.
 
 No automated tests or test harnesses were created, changed or executed for this feature, as requested. Linting, TypeScript and the production build passed. Anonymous API probes confirmed existing Django authentication and bridge path/method restrictions; cross-origin writes and same-origin writes without CSRF returned 403. The existing signed-in native browser's employer empty dashboard was visually inspected.
 

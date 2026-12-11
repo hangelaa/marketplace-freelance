@@ -9,7 +9,7 @@ export function PageHeading({ eyebrow, title, description, action }: { eyebrow?:
   return <div className="pm-heading"><div>{eyebrow && <p className="pm-eyebrow">{eyebrow}</p>}<h1>{title}</h1>{description && <p>{description}</p>}</div>{action}</div>;
 }
 export function StatusBadge({ status }: { status: ProjectStatus | ProposalStatus }) {
-  const tone = status === "Open" || status === "Accepted" || status === "Completed" ? "positive" : status === "In Progress" || status === "Pending" ? "active" : status === "Rejected" || status === "Cancelled" ? "negative" : "neutral";
+  const tone = status === "Open" || status === "Accepted" || status === "Completed" ? "positive" : status === "In Progress" || status === "Pending" || status === "Submitted" || status === "Requested Revision" ? "active" : status === "Rejected" || status === "Cancelled" ? "negative" : "neutral";
   const label = (projectStatuses as Record<string, string>)[status] || (proposalStatuses as Record<string, string>)[status] || status;
   return <span className={`pm-status pm-status--${tone}`}><span aria-hidden="true" />{label}</span>;
 }

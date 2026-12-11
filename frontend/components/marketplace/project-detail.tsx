@@ -10,6 +10,7 @@ import type { ProjectDetail, ProposalPayload, ReceivedProposal, Results } from "
 import { useResource, useUnsavedChanges } from "./hooks";
 import { ConfirmDialog, EmptyState, ErrorState, FieldError, LoadingState, PageHeading, StatusBadge } from "./primitives";
 import styles from "./project-detail.module.css";
+import { CancelProject } from "./cancel-project";
 
 type Action = { kind: "publish" } | { kind: "submit"; payload: ProposalPayload } | { kind: "accept" | "reject"; proposal: ReceivedProposal };
 type Sort = "newest" | "amount" | "days";
@@ -143,6 +144,7 @@ function ProjectDetailContent({ projectId }: { projectId: number }) {
   return <div className={`pm-page ${styles.root}`}>
     <PageHeading eyebrow={`پروژه ${numberText(project.id)}`} title={project.title} action={<div className="pm-actions"><StatusBadge status={project.status} />{project.is_owner && project.can_edit && !unavailable && <Button asChild variant="outline" className="pm-button pm-button--secondary"><Link href={`/my/projects/${project.id}/edit/`}>ویرایش پروژه</Link></Button>}</div>} />
     <div className={styles.navigation}><Link href={project.is_owner ? "/my/projects/" : "/projects/"}>بازگشت به {project.is_owner ? "پروژه‌های من" : "فهرست پروژه‌ها"}</Link><Button type="button" variant="outline" className="pm-button pm-button--secondary" disabled={pending || detail.loading || (project.is_owner && received.loading)} onClick={() => void refreshAll()}>تازه‌سازی اطلاعات</Button></div>
+    <div className="pm-actions"><Link className="pm-link" href={`/users/${project.owner.id}/`}>پروفایل کارفرما</Link>{((project.is_owner && !["Draft", "Open", "Cancelled"].includes(project.status)) || project.my_proposal?.status === "Accepted") && <Button asChild className="pm-button"><Link href={`/workspaces/${project.id}/`}>ورود به فضای همکاری</Link></Button>}{project.is_owner && project.can_edit && ownerAllowed && !unavailable && <CancelProject projectId={project.id} onRefresh={refreshAll} />}</div>
     {notice && <p role="status" className="pm-feedback pm-feedback--success">{notice}</p>}
     {forbidden && <p role="alert" className="pm-feedback pm-feedback--error">این حساب اجازه تغییر پروژه یا پیشنهادها را ندارد. انتخاب نقش در رابط کاربری این دسترسی را تغییر نمی‌دهد.</p>}
     {(blocked || refreshError) && <p role="alert" className="pm-feedback pm-feedback--error">{refreshError || "ممکن است وضعیت نمایش‌داده‌شده قدیمی باشد. پیش از هر عملیات، اطلاعات را تازه‌سازی کنید."}</p>}

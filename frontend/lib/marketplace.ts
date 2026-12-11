@@ -1,5 +1,5 @@
 import type { PricingType, ProjectStatus, ProposalStatus } from "@/types/marketplace";
-export const projectStatuses: Record<ProjectStatus, string> = { Draft: "پیش‌نویس", Open: "باز برای پیشنهاد", "In Progress": "در حال انجام", Completed: "تکمیل‌شده", Cancelled: "لغوشده" };
+export const projectStatuses: Record<ProjectStatus, string> = { Draft: "پیش‌نویس", Open: "باز برای پیشنهاد", "In Progress": "در حال انجام", Submitted: "تحویل‌شده", "Requested Revision": "نیازمند اصلاح", Completed: "تکمیل‌شده", Cancelled: "لغوشده" };
 export const proposalStatuses: Record<ProposalStatus, string> = { Pending: "در انتظار بررسی", Accepted: "پذیرفته‌شده", Rejected: "ردشده", Withdrawn: "پس‌گرفته‌شده" };
 export const pricingLabels: Record<PricingType, string> = { Fixed: "مبلغ ثابت", Hourly: "نرخ ساعتی" };
 export function numberText(value: number): string { return new Intl.NumberFormat("fa-IR").format(value); }

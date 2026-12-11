@@ -2,11 +2,13 @@
 پروژه‌ها: فهرست و جستجو، جزئیات، ساخت، ویرایش، انتشار و «پروژه‌های من».
 ساختار فایل: ثابت‌ها ← دسترسی به داده ← اعتبارسنجی ← ویوها.
 """
+from decimal import Decimal, InvalidOperation
+
 from django.db import transaction
 
 from .catalog import check_categories_exist, check_skills_exist
 from .common import (
-    ApiError, Form, endpoint, escape_like, execute, fetch_all, fetch_one, insert,
+    MAX_DECIMAL, ApiError, Form, endpoint, escape_like, execute, fetch_all, fetch_one, insert,
     is_regular_user, money_str, paginate, placeholders, read_json, read_page, require_regular_user,
 )
 
@@ -19,6 +21,32 @@ PROJECT_SELECT = """
     FROM dbo.Projects p
     JOIN dbo.Users u ON u.UserID = p.EmployerID
 """
+
+
+BUDGET_SQL = "COALESCE(p.FixedBudget, p.HourlyRate)"  # بودجه‌ی ثابت یا نرخ ساعتی، هرکدام که ثبت شده
+SORT_ORDERS = {
+    "newest": "p.CreatedAt DESC, p.ProjectID DESC",
+    "oldest": "p.CreatedAt ASC, p.ProjectID ASC",
+    "budget_asc": f"{BUDGET_SQL} ASC, p.ProjectID DESC",
+    "budget_desc": f"{BUDGET_SQL} DESC, p.ProjectID DESC",
+}
+
+
+def query_int(request, name, label):
+    try:
+        return int(request.GET[name])
+    except ValueError:
+        raise ApiError(400, f"{label} نامعتبر است.")
+
+
+def query_decimal(request, name):
+    try:
+        value = Decimal(request.GET[name])
+    except InvalidOperation:
+        raise ApiError(400, "مقدار بودجه نامعتبر است.")
+    if not value.is_finite() or not 0 <= value <= MAX_DECIMAL:
+        raise ApiError(400, "مقدار بودجه نامعتبر است.")
+    return value
 
 
 # ============================================================ دسترسی به داده
@@ -142,7 +170,7 @@ def projects_collection(request):
 
 
 def list_projects(request):
-    """GET /api/projects/?q=&category=&page=&page_size= ← فقط پروژه‌های Open."""
+    """GET /api/projects/?q=&category=&skill=&pricing_type=&min_budget=&max_budget=&sort=&page=&page_size= ← فقط پروژه‌های Open."""
     conditions, params = ["p.ProjectStatus = 'Open'"], []
     search = request.GET.get("q", "").strip()
     if search:
@@ -150,17 +178,30 @@ def list_projects(request):
         conditions.append("(p.Title LIKE %s ESCAPE '\\' OR p.Description LIKE %s ESCAPE '\\')")
         params += [pattern, pattern]
     if request.GET.get("category"):
-        try:
-            category_id = int(request.GET["category"])
-        except ValueError:
-            raise ApiError(400, "دسته‌بندی نامعتبر است.")
         conditions.append("EXISTS (SELECT 1 FROM dbo.ProjectCategories pc WHERE pc.ProjectID = p.ProjectID AND pc.CategoryID = %s)")
-        params.append(category_id)
+        params.append(query_int(request, "category", "دسته‌بندی"))
+    if request.GET.get("skill"):
+        conditions.append("EXISTS (SELECT 1 FROM dbo.ProjectSkills ps WHERE ps.ProjectID = p.ProjectID AND ps.SkillID = %s)")
+        params.append(query_int(request, "skill", "مهارت"))
+    pricing_type = request.GET.get("pricing_type")
+    if pricing_type:
+        if pricing_type not in PRICING_TYPES:
+            raise ApiError(400, "نوع قیمت‌گذاری نامعتبر است.")
+        conditions.append("p.PricingType = %s")
+        params.append(pricing_type)
+    for name, operator in (("min_budget", ">="), ("max_budget", "<=")):
+        if request.GET.get(name):
+            conditions.append(f"{BUDGET_SQL} {operator} CAST(%s AS DECIMAL(12, 2))")
+            params.append(query_decimal(request, name))
+
+    sort = request.GET.get("sort", "newest")
+    if sort not in SORT_ORDERS:
+        raise ApiError(400, "نوع مرتب‌سازی نامعتبر است.")
 
     where = " AND ".join(conditions)
     page, page_size = read_page(request)
     total = fetch_one(f"SELECT COUNT(*) AS total FROM dbo.Projects p WHERE {where}", params)["total"]
-    sql, page_params = paginate(f"{PROJECT_SELECT} WHERE {where} ORDER BY p.CreatedAt DESC, p.ProjectID DESC", params, page, page_size)
+    sql, page_params = paginate(f"{PROJECT_SELECT} WHERE {where} ORDER BY {SORT_ORDERS[sort]}", params, page, page_size)
     rows = fetch_all(sql, page_params)
     tags = load_tags([row["ProjectID"] for row in rows])
     return {

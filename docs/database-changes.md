@@ -1,5 +1,6 @@
-# Database changes (Assignment 4)
+# Database changes
 
+## Assignment 4
 **No change to the table structure was needed.** The MVP uses the tables from `database/schema.sql` as they are
 (`Users`, `UserProfiles`, `Skills`, `UserSkills`, `Categories`, `Projects`, `ProjectCategories`, `ProjectSkills`, `Proposals`).
 
@@ -12,3 +13,17 @@ How the schema and the backend work together:
 - SQL uses `SCOPE_IDENTITY()` instead of `OUTPUT` because the tables have triggers.
 
 Development data: `python manage.py shell -c "from marketplace import seed_dev; seed_dev.run()"` creates demo accounts (client, two freelancers, admin), three projects and two proposals. For development only.
+
+## Assignment 5 (`database/migration_assignment05.sql`)
+Run the script once in SSMS on every machine, after `schema.sql` and `seed.sql`. It is idempotent (safe to run again) and only adds things: existing rows stay valid.
+
+| Change | Why |
+|---|---|
+| `CK_Projects_Status` now also allows `Submitted` and `Requested Revision` | Lifecycle: In Progress -> Submitted -> (Requested Revision <-> Submitted) -> Completed. |
+| New table `ProjectMessages` (`MessageID, ProjectID, SenderID, Body, SentAt, ReadAt`) | Messages of a project workspace. `ReadAt` is NULL until the other party opens the conversation (read/unread and unread counts). |
+| New table `ProjectSubmissions` (`ProjectID, VersionNumber, Description, ResultURL, SubmissionStatus, SubmittedAt, ReviewedAt, ReviewNote`) | History of deliveries and revision requests. `UNIQUE (ProjectID, VersionNumber)`; a filtered unique index allows only one `Pending Review` delivery per project. |
+| New table `Reviews` (`ProjectID, ReviewerID, RevieweeID, Rating 1-5, Feedback, CreatedAt`) | `UNIQUE (ProjectID, ReviewerID)` = one review per person and project; `CHECK` keeps the rating between 1 and 5 and prevents reviewing yourself. |
+
+Average ratings are calculated with `AVG(Rating)` from `Reviews` (no duplicated column that could get out of sync).
+Rules such as "only the two parties", "only after completion" and the lifecycle order are enforced in the backend (`marketplace/workspace.py`, `reviews.py`); the constraints above are the second line of defence.
+`database/schema.sql` no longer contains the `TR_Users_HashPassword` trigger: passwords are hashed in the backend (PBKDF2), never in SQL.

@@ -22,6 +22,31 @@ PROJECT_SELECT = """
     JOIN dbo.Users u ON u.UserID = p.EmployerID
 """
 
+BUDGET_SQL = "COALESCE(p.FixedBudget, p.HourlyRate)"  # بودجه‌ی ثابت یا نرخ ساعتی، هرکدام که ثبت شده
+SORT_ORDERS = {
+    "newest": "p.CreatedAt DESC, p.ProjectID DESC",
+    "oldest": "p.CreatedAt ASC, p.ProjectID ASC",
+    "budget_asc": f"{BUDGET_SQL} ASC, p.ProjectID DESC",
+    "budget_desc": f"{BUDGET_SQL} DESC, p.ProjectID DESC",
+}
+
+
+def query_int(request, name, label):
+    try:
+        return int(request.GET[name])
+    except ValueError:
+        raise ApiError(400, f"{label} نامعتبر است.")
+
+
+def query_decimal(request, name):
+    try:
+        value = Decimal(request.GET[name])
+    except InvalidOperation:
+        raise ApiError(400, "مقدار بودجه نامعتبر است.")
+    if not value.is_finite() or not 0 <= value <= MAX_DECIMAL:
+        raise ApiError(400, "مقدار بودجه نامعتبر است.")
+    return value
+
 
 BUDGET_SQL = "COALESCE(p.FixedBudget, p.HourlyRate)"  # بودجه‌ی ثابت یا نرخ ساعتی، هرکدام که ثبت شده
 SORT_ORDERS = {
@@ -172,6 +197,7 @@ def projects_collection(request):
 def list_projects(request):
     """GET /api/projects/?q=&category=&skill=&pricing_type=&min_budget=&max_budget=&sort=&page=&page_size= ← فقط پروژه‌های Open."""
     conditions, params = ["p.ProjectStatus = 'Open'"], []
+
     search = request.GET.get("q", "").strip()
     if search:
         pattern = f"%{escape_like(search)}%"

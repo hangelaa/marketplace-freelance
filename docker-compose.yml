@@ -35,6 +35,7 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the ignored local .env file}
     volumes:
       - ./database/schema.sql:/schema/schema.sql:ro
+      - ./database/migration_assignment05.sql:/schema/migration_assignment05.sql:ro
       - ./docker/init-sqlserver.sh:/scripts/init-sqlserver.sh:ro
     entrypoint: ["/bin/bash", "/scripts/init-sqlserver.sh"]
     restart: "no"

@@ -47,6 +47,13 @@ DDL = [
     """CREATE TABLE dbo.Reviews (ReviewID INTEGER PRIMARY KEY AUTOINCREMENT, ProjectID INTEGER NOT NULL, ReviewerID INTEGER NOT NULL,
        RevieweeID INTEGER NOT NULL, Rating INTEGER NOT NULL CHECK (Rating BETWEEN 1 AND 5), Feedback TEXT,
        CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UNIQUE (ProjectID, ReviewerID), CHECK (ReviewerID <> RevieweeID))""",
+    """CREATE TABLE dbo.Notifications (NotificationID INTEGER PRIMARY KEY AUTOINCREMENT, UserID INTEGER NOT NULL, Kind TEXT NOT NULL,
+       Title TEXT NOT NULL, ProjectID INTEGER, ProjectTitle TEXT, CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, ReadAt TEXT)""",
+    # جدول‌های پروفایل حرفه‌ای (schema.sql)
+    """CREATE TABLE dbo.UserPortfolios (PortfolioID INTEGER PRIMARY KEY AUTOINCREMENT, UserID INTEGER NOT NULL, Title TEXT NOT NULL,
+       Description TEXT, PortfolioURL TEXT, CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+    """CREATE TABLE dbo.UserCertificates (CertificateID INTEGER PRIMARY KEY AUTOINCREMENT, UserID INTEGER NOT NULL, Title TEXT NOT NULL,
+       Issuer TEXT, IssueDate TEXT, CertificateURL TEXT, CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
 ]
 
 

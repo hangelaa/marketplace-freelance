@@ -4,6 +4,10 @@ const rules: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^(categories|skills)\/$/, methods: ["GET"] },
   { pattern: /^my\/(projects|proposals|workspaces|unread)\/$/, methods: ["GET"] },
   { pattern: /^profile\/$/, methods: ["GET", "PUT"] },
+  { pattern: /^profile\/(portfolio|certificates)\/$/, methods: ["POST"] },
+  { pattern: /^profile\/(portfolio|certificates)\/[1-9]\d*\/delete\/$/, methods: ["POST"] },
+  { pattern: /^my\/notifications\/$/, methods: ["GET"] },
+  { pattern: /^my\/notifications\/read\/$/, methods: ["POST"] },
   { pattern: /^users\/[1-9]\d*\/$/, methods: ["GET"] },
   { pattern: /^search\/suggestions\/$/, methods: ["GET"] },
   { pattern: /^projects\/$/, methods: ["GET", "POST"] },
@@ -14,8 +18,11 @@ const rules: { pattern: RegExp; methods: string[] }[] = [
   { pattern: /^projects\/[1-9]\d*\/(submissions|approve|request-revision|cancel)\/$/, methods: ["POST"] },
   { pattern: /^projects\/[1-9]\d*\/(messages|reviews)\/$/, methods: ["GET", "POST"] },
   { pattern: /^proposals\/[1-9]\d*\/(accept|reject|withdraw)\/$/, methods: ["POST"] },
-  { pattern: /^profile\/$/, methods: ["GET", "PUT"] },
 ];
+/** آیا این مسیر و متد از پل /api/marketplace/ به Django می‌رسد؟ (برای تست قواعد) */
+export function isAllowedRoute(path: string, method: string): boolean {
+  return rules.some(rule => rule.pattern.test(path) && rule.methods.includes(method));
+}
 function json(data: object, status: number) {
   return Response.json(data, { status, headers: { "Cache-Control": "private, no-store", Vary: "Cookie" } });
 }
@@ -49,7 +56,7 @@ export async function proxyMarketplace(request: Request, segments: string[]): Pr
     if (!write) {
       const incoming = new URL(request.url).searchParams;
       const keys = path === "projects/" ? ["q", "category", "skill", "pricing_type", "min_budget", "max_budget", "sort", "page", "page_size"]
-        : path === "search/suggestions/" ? ["q"] : /^projects\/[1-9]\d*\/messages\/$/.test(path) ? ["after_id", "limit"] : [];
+        : path === "search/suggestions/" ? ["q"] : path === "my/notifications/" ? ["unread", "limit"] : /^projects\/[1-9]\d*\/messages\/$/.test(path) ? ["after_id", "limit"] : [];
       for (const key of keys) {
         const value = incoming.get(key);
         if (value !== null) query.set(key, value);

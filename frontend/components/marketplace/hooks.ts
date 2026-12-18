@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { marketplace, MarketplaceError, errorMessage } from "@/lib/api/marketplace";
+import { subscribe, subscribeStatus, type RealtimeEvent, type RealtimeStatus } from "@/lib/realtime";
 
 export function useResource<T>(path: string | null) {
   const [state, setState] = useState<{ path: string | null; data: T | null; error: MarketplaceError | null; loading: boolean }>({ path: null, data: null, error: null, loading: true });
@@ -49,4 +50,23 @@ export function useUnsavedChanges(dirty: boolean) {
     document.addEventListener("click", click, true);
     return () => { window.removeEventListener("beforeunload", beforeUnload); document.removeEventListener("click", click, true); };
   }, [dirty]);
+}
+
+// اتصال بلادرنگ (WebSocket): handler با هر رویداد صدا زده می‌شود؛ status وضعیت اتصال است.
+// پس از هر اتصال مجدد onReconnect اجرا می‌شود تا رویدادهای از دست رفته با یک درخواست جبران شوند.
+export function useRealtime(handler: (event: RealtimeEvent) => void, onReconnect?: () => void) {
+  const handlerRef = useRef(handler);
+  const reconnectRef = useRef(onReconnect);
+  useEffect(() => { handlerRef.current = handler; reconnectRef.current = onReconnect; });
+  const [status, setStatus] = useState<RealtimeStatus>("connecting");
+  useEffect(() => subscribe(event => handlerRef.current(event)), []);
+  useEffect(() => {
+    let wasOpen: boolean | null = null;
+    return subscribeStatus(next => {
+      setStatus(next);
+      if (next === "open" && wasOpen === false) reconnectRef.current?.();
+      if (next !== "connecting") wasOpen = next === "open";
+    });
+  }, []);
+  return status;
 }

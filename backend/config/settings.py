@@ -14,6 +14,8 @@ DEBUG = os.environ.get("DJANGO_DEBUG", "false").lower() == "true"
 ALLOWED_HOSTS = [item.strip() for item in os.environ.get("DJANGO_ALLOWED_HOSTS", "127.0.0.1,localhost").split(",") if item.strip()]
 
 INSTALLED_APPS = [
+    "daphne",  # runserver را ASGI می‌کند (HTTP + WebSocket)
+    "channels",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",
@@ -42,6 +44,9 @@ TEMPLATES = [{
     ]},
 }]
 WSGI_APPLICATION = "config.wsgi.application"
+ASGI_APPLICATION = "config.asgi.application"
+# لایه‌ی کانال درون‌حافظه: برای یک پروسه‌ی سرور (همین پروژه) کافی است؛ برای چند پروسه باید Redis جایگزین شود.
+CHANNEL_LAYERS = {"default": {"BACKEND": "channels.layers.InMemoryChannelLayer"}}
 
 if os.environ.get("DB_ENGINE", "sqlserver").lower() == "sqlite":
     DATABASES = {"default": {"ENGINE": "django.db.backends.sqlite3", "NAME": os.environ.get("SQLITE_PATH", str(BASE_DIR / "dev.sqlite3"))}}
@@ -83,6 +88,9 @@ AUTH_PASSWORD_VALIDATORS = [
 ]
 PASSWORD_RESET_TIMEOUT = 3600
 FRONTEND_ORIGIN = os.environ.get("FRONTEND_ORIGIN", "http://127.0.0.1:3000").rstrip("/")
+# مبدأهایی که اجازه‌ی اتصال WebSocket دارند (فرانت‌اند)؛ با کاما جدا می‌شوند
+WEBSOCKET_ALLOWED_ORIGINS = [item.strip().rstrip("/") for item in os.environ.get(
+    "WEBSOCKET_ALLOWED_ORIGINS", f"{FRONTEND_ORIGIN},http://localhost:3000,http://127.0.0.1:3000").split(",") if item.strip()]
 EMAIL_BACKEND = os.environ.get("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.environ.get("DEFAULT_FROM_EMAIL", "Marketplace Freelance <no-reply@marketplace-freelance.local>")
 # Failed-login rate limit per client IP (see accounts/login_ratelimit.py).

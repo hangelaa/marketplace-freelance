@@ -255,6 +255,22 @@ class Form:
             self._fail(name, f"{label} نمی‌تواند در گذشته باشد.")
         return parsed
 
+    def past_date(self, name, label, required=False):
+        """تاریخ YYYY-MM-DD که در آینده نباشد (مثلاً تاریخ صدور گواهی‌نامه)."""
+        value = self._value(name)
+        if value is None:
+            if required:
+                self._fail(name, f"{label} را وارد کنید.")
+            return None
+        try:
+            parsed = date.fromisoformat(value)
+        except (TypeError, ValueError):
+            self._fail(name, f"{label} باید به شکل YYYY-MM-DD باشد.")
+            return None
+        if parsed > timezone.localdate():
+            self._fail(name, f"{label} نمی‌تواند در آینده باشد.")
+        return parsed
+
     def id_list(self, name, label):
         """لیست شناسه‌های یکتا (مثلاً category_ids)؛ نبودن فیلد = لیست خالی."""
         value = self.data.get(name, [])

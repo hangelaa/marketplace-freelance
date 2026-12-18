@@ -107,4 +107,51 @@ Message object: `id, body, sender{id,name}, is_mine, sent_at, read_at`.
 
 Review object: `id, project{id,title}, reviewer{id,name}, rating, feedback, created_at`.
 
+## Professional profile (optional feature 7.2)
+| Method | URL | Purpose |
+|---|---|---|
+| POST | `/api/profile/portfolio/` | Add a portfolio item. Body: `{"title": "...", "description": "optional", "url": "https://... optional"}`. Returns `201` + `item`. |
+| POST | `/api/profile/portfolio/<id>/delete/` | Delete my own item (`404` for someone else's). |
+| POST | `/api/profile/certificates/` | Add a certificate. Body: `{"title": "...", "issuer": "optional", "issue_date": "YYYY-MM-DD optional, not in the future", "url": "optional"}`. |
+| POST | `/api/profile/certificates/<id>/delete/` | Delete my own certificate. |
+
+`GET /api/profile/` and `GET /api/users/<id>/` also return `portfolio[{id,title,description,url,created_at}]` and `certificates[{id,title,issuer,issue_date,url,created_at}]`. At most 30 items per list.
+
+## Notifications (optional feature 7.1)
+Created by the backend inside the same transaction as the event:
+
+| Kind | Who receives it | When |
+|---|---|---|
+| `proposal_received` | project owner | a freelancer submits a proposal |
+| `proposal_accepted` | freelancer | the owner accepts their proposal |
+| `proposal_rejected` | freelancer | the owner rejects it, or another proposal is accepted |
+| `message_received` | other party | new workspace message (one unread notification per project; opening the conversation marks it read) |
+| `work_submitted` | project owner | the freelancer delivers work |
+| `revision_requested` | freelancer | the owner asks for changes |
+| `project_completed` | freelancer | the owner approves the final delivery |
+| `review_received` | reviewee | the other party leaves a review |
+
+| Method | URL | Purpose |
+|---|---|---|
+| GET | `/api/my/notifications/?unread=1&limit=30` | Latest notifications (newest first, `limit` max 100) and `unread_count`. `unread=1` returns unread ones only. |
+| POST | `/api/my/notifications/read/` | Body `{"ids": [1, 2]}` or `{"all": true}`. Only the caller's own notifications change. Returns `{"unread_count"}`. |
+
+Notification object: `id, kind, title, project{id,title} or null, created_at, read_at`.
+
+## Real-time (WebSocket)
+`ws://127.0.0.1:8000/ws/` (ASGI, Django Channels). The session cookie identifies the user; anonymous connections close with code `4401`, admins and inactive accounts with `4403`. Only origins in `WEBSOCKET_ALLOWED_ORIGINS` (default: `FRONTEND_ORIGIN`, `http://localhost:3000`, `http://127.0.0.1:3000`) may connect.
+
+The server only pushes events. Sending still uses the HTTP endpoints, so validation and access rules stay in one place. Events are sent after the database transaction commits, and only to the users concerned:
+
+| Event | Sent to | Payload |
+|---|---|---|
+| `ready` | the connecting user | — |
+| `message.new` | both parties of the project | `project_id`, `message` (with `is_mine` for that receiver) |
+| `message.read` | the sender, when the other party opens the conversation | `project_id` |
+| `unread.changed` | the reader's other tabs | — |
+| `notification.new` | the notification's owner | `notification` |
+| `notification.read` | the owner's other tabs | `unread_count` |
+
+The client may send `{"type": "ping"}` and receives `{"type": "pong"}`. The channel layer is in-memory, so a single server process is assumed. Use `channels_redis` to run several processes.
+
 Note: the API never returns `422`; validation errors are `400`.

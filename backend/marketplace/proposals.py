@@ -8,6 +8,7 @@ from .common import (
     ApiError, Form, endpoint, execute, fetch_all, fetch_one, insert, lock_hint, money_str,
     placeholders, read_json, require_regular_user,
 )
+from .notifications import notify
 from .projects import get_owned_project, get_project_or_404
 
 PROPOSAL_SELECT = """
@@ -81,11 +82,13 @@ def submit_proposal(request, project_id):
     form.check()
 
     try:
-        proposal_id = insert(
-            """INSERT INTO dbo.Proposals (ProjectID, FreelancerID, ProposedAmount, CoverLetter, EstimatedHours, EstimatedDurationDays, ProposalStatus)
-               VALUES (%s, %s, %s, %s, %s, %s, 'Pending')""",
-            [project_id, user_id, amount, cover_letter, estimated_hours, estimated_days],
-        )
+        with transaction.atomic():  # پیشنهاد و اعلان کارفرما با هم ذخیره می‌شوند
+            proposal_id = insert(
+                """INSERT INTO dbo.Proposals (ProjectID, FreelancerID, ProposedAmount, CoverLetter, EstimatedHours, EstimatedDurationDays, ProposalStatus)
+                   VALUES (%s, %s, %s, %s, %s, %s, 'Pending')""",
+                [project_id, user_id, amount, cover_letter, estimated_hours, estimated_days],
+            )
+            notify(project["EmployerID"], "proposal_received", project_id, project["Title"])
     except IntegrityError:  # دو ارسال همزمان: قید UNIQUE دیتابیس دومی را رد می‌کند
         raise ApiError(409, "برای این پروژه قبلاً پیشنهاد ثبت کرده‌اید.")
     return {"message": "پیشنهاد شما با موفقیت ثبت شد.", "proposal": proposal_json(get_proposal_or_404(proposal_id))}, 201
@@ -167,7 +170,7 @@ def load_proposal_for_owner(request, proposal_id, lock=False):
     """پیشنهاد را همراه وضعیت پروژه می‌خواند؛ فقط مالک پروژه اجازه‌ی ادامه دارد."""
     hint = lock_hint() if lock else ""  # قفل ردیف پروژه تا پایان تراکنش
     row = fetch_one(
-        f"""SELECT pr.ProposalID, pr.ProjectID, pr.ProposalStatus, p.EmployerID, p.ProjectStatus
+        f"""SELECT pr.ProposalID, pr.ProjectID, pr.ProposalStatus, pr.FreelancerID, p.EmployerID, p.ProjectStatus, p.Title
             FROM dbo.Proposals pr JOIN dbo.Projects p {hint} ON p.ProjectID = pr.ProjectID
             WHERE pr.ProposalID = %s""",
         [proposal_id],
@@ -194,6 +197,10 @@ def accept_proposal(request, proposal_id):
         if row["ProposalStatus"] != "Pending":
             raise ApiError(409, "فقط پیشنهاد در انتظار بررسی قابل پذیرش است.")
         project_id = row["ProjectID"]
+        losers = fetch_all(  # فریلنسرهایی که پیشنهادشان خودکار رد می‌شود (برای اعلان)
+            "SELECT FreelancerID FROM dbo.Proposals WHERE ProjectID = %s AND ProposalStatus = 'Pending' AND ProposalID <> %s",
+            [project_id, proposal_id],
+        )
 
         # ترتیب مهم است: تریگر دیتابیس پذیرش را فقط وقتی که پروژه هنوز Open است قبول می‌کند
         execute("UPDATE dbo.Proposals SET ProposalStatus = 'Accepted' WHERE ProposalID = %s", [proposal_id])
@@ -205,6 +212,9 @@ def accept_proposal(request, proposal_id):
             "UPDATE dbo.Proposals SET ProposalStatus = 'Rejected' WHERE ProjectID = %s AND ProposalStatus = 'Pending' AND ProposalID <> %s",
             [project_id, proposal_id],
         )
+        notify(row["FreelancerID"], "proposal_accepted", project_id, row["Title"])
+        for loser in losers:
+            notify(loser["FreelancerID"], "proposal_rejected", project_id, row["Title"])
     return {
         "message": "پیشنهاد پذیرفته شد و پروژه در وضعیت «در حال انجام» قرار گرفت.",
         "project_id": project_id,
@@ -220,10 +230,12 @@ def reject_proposal(request, proposal_id):
     row = load_proposal_for_owner(request, proposal_id)
     if row["ProposalStatus"] != "Pending":
         raise ApiError(409, "فقط پیشنهاد در انتظار بررسی قابل رد است.")
-    changed = execute(
-        "UPDATE dbo.Proposals SET ProposalStatus = 'Rejected' WHERE ProposalID = %s AND ProposalStatus = 'Pending'",
-        [proposal_id],
-    )
-    if not changed:
-        raise ApiError(409, "وضعیت پیشنهاد در همین لحظه تغییر کرد.")
+    with transaction.atomic():
+        changed = execute(
+            "UPDATE dbo.Proposals SET ProposalStatus = 'Rejected' WHERE ProposalID = %s AND ProposalStatus = 'Pending'",
+            [proposal_id],
+        )
+        if not changed:
+            raise ApiError(409, "وضعیت پیشنهاد در همین لحظه تغییر کرد.")
+        notify(row["FreelancerID"], "proposal_rejected", row["ProjectID"], row["Title"])
     return {"message": "پیشنهاد رد شد.", "proposal": proposal_json(get_proposal_or_404(proposal_id))}

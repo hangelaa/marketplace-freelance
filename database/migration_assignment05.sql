@@ -1,10 +1,15 @@
 /*
     Assignment 05 - project workspace, messaging, delivery/revision and reviews.
     Run once in SSMS AFTER schema.sql (and seed.sql). The script is idempotent: running it again is safe.
-    It only ADDS things: three new tables and two extra project statuses. Existing rows stay valid.
+    It only ADDS things: four new tables and two extra project statuses. Existing rows stay valid.
 */
 
 USE FreelanceMarketplaceDB;
+GO
+
+/* Filtered indexes need these options (SSMS turns them on by default, sqlcmd does not) */
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 
 /* 1. Project lifecycle: add the statuses Submitted and Requested Revision */
@@ -100,6 +105,35 @@ IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Reviews_Reviewee' AND 
     CREATE INDEX IX_Reviews_Reviewee ON dbo.Reviews(RevieweeID);
 GO
 
-/* Quick check: should list the three new tables */
-SELECT name FROM sys.tables WHERE name IN ('ProjectMessages', 'ProjectSubmissions', 'Reviews') ORDER BY name;
+/* 5. In-app notifications (optional feature 7.1): new proposal, accept/reject, message, delivery,
+      revision request, completion and new review. ReadAt is NULL while unread. */
+IF OBJECT_ID('dbo.Notifications', 'U') IS NULL
+BEGIN
+    CREATE TABLE dbo.Notifications (
+        NotificationID  INT IDENTITY(1,1) NOT NULL,
+        UserID          INT NOT NULL,
+        Kind            NVARCHAR(40) NOT NULL,
+        Title           NVARCHAR(200) NOT NULL,
+        ProjectID       INT NULL,
+        ProjectTitle    NVARCHAR(200) NULL,
+        CreatedAt       DATETIME2(0) NOT NULL
+            CONSTRAINT DF_Notifications_CreatedAt DEFAULT (SYSDATETIME()),
+        ReadAt          DATETIME2(0) NULL,
+
+        CONSTRAINT PK_Notifications PRIMARY KEY (NotificationID),
+        CONSTRAINT FK_Notifications_Users FOREIGN KEY (UserID) REFERENCES dbo.Users(UserID),
+        CONSTRAINT FK_Notifications_Projects FOREIGN KEY (ProjectID) REFERENCES dbo.Projects(ProjectID),
+        CONSTRAINT CK_Notifications_Kind CHECK (Kind IN (
+            'proposal_received', 'proposal_accepted', 'proposal_rejected', 'message_received',
+            'work_submitted', 'revision_requested', 'project_completed', 'review_received'))
+    );
+END;
+GO
+
+IF NOT EXISTS (SELECT 1 FROM sys.indexes WHERE name = 'IX_Notifications_User' AND object_id = OBJECT_ID('dbo.Notifications'))
+    CREATE INDEX IX_Notifications_User ON dbo.Notifications(UserID, NotificationID);
+GO
+
+/* Quick check: should list the four new tables */
+SELECT name FROM sys.tables WHERE name IN ('ProjectMessages', 'ProjectSubmissions', 'Reviews', 'Notifications') ORDER BY name;
 GO

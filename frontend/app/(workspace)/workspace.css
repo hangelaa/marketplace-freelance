@@ -156,3 +156,21 @@
 @media (max-width: 900px) { .marketplace .pm-layout { grid-template-columns: minmax(0, 1fr); padding-top: 20px; } .marketplace .pm-sidebar { position: static; min-width: 0; } .marketplace .pm-sidebar-label { margin: 0 16px 20px; font-size: 16px; } .marketplace .pm-sidebar nav { display: flex; flex-direction: column; gap: 16px; padding: 0 4px; } .marketplace .pm-nav-link { flex: none; justify-content: flex-start; min-height: 112px; padding: 24px; gap: 20px; border-radius: 28px; font-size: 20px; } .marketplace .pm-nav-link > svg { width: 40px; height: 40px; } .marketplace .pm-nav-link small { font-size: 16px; margin-top: 8px; } .marketplace .pm-sidebar-note { display: block; } }
 @media (max-width: 900px) { .marketplace .pm-home-grid { grid-template-columns: minmax(0, 1fr); } }
 @media (max-width: 600px) { .marketplace .pm-home-list { padding-inline: 20px; } .marketplace .pm-home-list li { align-items: flex-start; flex-direction: column; } .marketplace .pm-home-proposal-status { flex-direction: row; align-items: center; } .marketplace .pm-topbar { padding: 20px; min-height: 84px; gap: 16px; } .marketplace .pm-account-name { display: none; } .marketplace .pm-account button { font-size: 11px; padding-inline: 12px; } .marketplace .pm-layout { padding: 16px 20px 40px; gap: 24px; } .marketplace .pm-nav-link { padding: 24px; gap: 20px; font-size: 18px; } .marketplace .pm-nav-link svg { width: 40px; height: 40px; } .marketplace .pm-heading { flex-wrap: wrap; gap: 16px; } .marketplace .pm-heading h1 { font-size: 26px; } .marketplace .pm-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 0; } .marketplace .pm-summary > div { padding: 20px; } .marketplace .pm-summary > div:nth-child(2) { border-inline-end: 0; } .marketplace .pm-summary > div:nth-child(-n+2) { border-bottom: 1px solid var(--border); } .marketplace .pm-summary dd { font-size: 25px; } .marketplace .pm-panel-header, .marketplace .pm-panel-body, .marketplace .pm-project-card { padding: 20px; } .marketplace .pm-grid, .marketplace .pm-project-grid { grid-template-columns: minmax(0, 1fr); gap: 20px; } .marketplace .pm-filters { gap: 12px; } .marketplace .pm-filters .pm-field { flex-basis: 100%; } .marketplace .pm-pagination { padding: 20px; } .marketplace .pm-dialog { padding: 20px; } .marketplace .pm-dialog .pm-actions > button { flex: 1 1 100%; } }
+/* اعلان‌ها */
+.marketplace .pm-notification-list { list-style: none; margin: 0; padding: 0; }
+.marketplace .pm-notification-list > li { display: flex; align-items: flex-start; gap: 16px; padding: 16px 24px; }
+.marketplace .pm-notification-list > li + li { border-top: 1px solid var(--border); }
+.marketplace .pm-notification-list > li > svg { flex: none; margin-top: 4px; color: var(--strong-muted); }
+.marketplace .pm-notification-list > li.pm-notification--unread { background: color-mix(in srgb, var(--primary) 6%, transparent); }
+.marketplace .pm-notification-list > li.pm-notification--unread > svg { color: var(--primary); }
+.marketplace .pm-notification-body { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.marketplace .pm-notification-body p { margin: 0; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+/* نمونه‌کارها و گواهی‌نامه‌ها */
+.marketplace .pm-showcase { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.marketplace .pm-showcase > li { border: 1px solid var(--border); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+@media (max-width: 600px) { .marketplace .pm-notification-list > li { flex-wrap: wrap; padding: 16px; } .marketplace .pm-notification-list .pm-actions { width: 100%; } }
+/* وضعیت اتصال زنده (WebSocket) */
+.marketplace .pm-live { display: inline-flex; align-items: center; gap: 6px; }
+.marketplace .pm-live::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--strong-muted); }
+.marketplace .pm-live--open::before { background: #16a34a; }
+.marketplace .pm-live--closed::before { background: #dc2626; }

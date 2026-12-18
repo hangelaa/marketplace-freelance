@@ -2,9 +2,10 @@
 امتیازدهی و ثبت نظر پس از تکمیل پروژه، و محاسبه‌ی میانگین امتیاز و اعتبار کاربران (برای پروفایل).
 ساختار فایل: داده‌ی اعتبار کاربر ← ویوهای نظرات پروژه.
 """
-from django.db import IntegrityError
+from django.db import IntegrityError, transaction
 
 from .common import ApiError, Form, endpoint, fetch_all, fetch_one, insert, read_json, require_regular_user
+from .notifications import notify
 from .workspace import load_workspace_access
 
 
@@ -81,10 +82,12 @@ def submit_review(request, project, accepted, role):
         raise ApiError(409, "شما قبلاً برای این پروژه نظر ثبت کرده‌اید.")
     reviewee_id = accepted["FreelancerID"] if role == "client" else project["EmployerID"]  # طرف مقابل
     try:
-        review_id = insert(
-            "INSERT INTO dbo.Reviews (ProjectID, ReviewerID, RevieweeID, Rating, Feedback) VALUES (%s, %s, %s, %s, %s)",
-            [project["ProjectID"], user_id, reviewee_id, rating, feedback],
-        )
+        with transaction.atomic():
+            review_id = insert(
+                "INSERT INTO dbo.Reviews (ProjectID, ReviewerID, RevieweeID, Rating, Feedback) VALUES (%s, %s, %s, %s, %s)",
+                [project["ProjectID"], user_id, reviewee_id, rating, feedback],
+            )
+            notify(reviewee_id, "review_received", project["ProjectID"], project["Title"])
     except IntegrityError:  # دو ثبت همزمان: قید UNIQUE دیتابیس دومی را رد می‌کند
         raise ApiError(409, "شما قبلاً برای این پروژه نظر ثبت کرده‌اید.")
     row = fetch_one(f"{REVIEW_SELECT} WHERE r.ReviewID = %s", [review_id])

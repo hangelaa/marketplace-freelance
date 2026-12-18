@@ -1,8 +1,9 @@
-"""پروفایل کاربر عادی: مشاهده و ویرایش نام، عنوان حرفه‌ای، معرفی کوتاه، محل و مهارت‌ها."""
+"""پروفایل کاربر عادی: مشاهده و ویرایش نام، عنوان حرفه‌ای، معرفی کوتاه، محل و مهارت‌ها، همراه نمونه‌کارها و گواهی‌نامه‌ها."""
 from django.db import transaction
 
 from .catalog import check_skills_exist
 from .common import ApiError, Form, endpoint, execute, fetch_all, fetch_one, read_json, require_regular_user
+from .portfolio import load_certificates, load_portfolio
 from .reviews import reputation
 
 
@@ -27,6 +28,8 @@ def load_profile(user_id):
         "bio": row["Bio"],
         "location": row["Location"],
         "skills": skills,
+        "portfolio": load_portfolio(user_id),        # نمونه‌کارها
+        "certificates": load_certificates(user_id),  # گواهی‌نامه‌ها
     }
 
 

@@ -7,6 +7,7 @@ import { marketplace, MarketplaceError, errorMessage } from "@/lib/api/marketpla
 import type { CatalogItem, Profile, ProfilePayload, PublicProfile, Results } from "@/types/marketplace";
 import { useResource, useUnsavedChanges } from "./hooks";
 import { ErrorState, FieldError, LoadingState, PageHeading } from "./primitives";
+import { ProfileShowcase } from "./profile-showcase";
 import { ReputationSummary } from "./reputation";
 import styles from "./project-form.module.css";
 
@@ -30,6 +31,7 @@ export function ProfileView({ userId }: { userId?: number }) {
         <div><h3 className="pm-section-title">مهارت‌ها</h3><div className="pm-tags">{profile.skills.length ? profile.skills.map(skill => <span className="pm-tag" key={skill.id} dir="auto">{skill.name}</span>) : <p className="pm-muted">مهارتی ثبت نشده است.</p>}</div></div>
       </div>
     </section>
+    <ProfileShowcase portfolio={profile.portfolio ?? []} certificates={profile.certificates ?? []} editable={!userId} onChanged={() => { setSaved(null); void resource.reload(); }} />
     {profile.rating && <ReputationSummary profile={profile} />}
   </div>;
 }

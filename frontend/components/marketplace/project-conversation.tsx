@@ -7,7 +7,7 @@ import { marketplace, errorMessage } from "@/lib/api/marketplace";
 import { dateText } from "@/lib/marketplace";
 import type { ProjectMessage, Results } from "@/types/marketplace";
 import { LoadingState } from "./primitives";
-import { useUnsavedChanges } from "./hooks";
+import { useRealtime, useUnsavedChanges } from "./hooks";
 
 export function ProjectConversation({ projectId, canSend, active }: { projectId: number; canSend: boolean; active: boolean }) {
   const [messages, setMessages] = useState<ProjectMessage[]>([]);
@@ -33,6 +33,16 @@ export function ProjectConversation({ projectId, canSend, active }: { projectId:
     } catch (reason) { if (!signal?.aborted) setError(errorMessage(reason)); }
     finally { if (!signal?.aborted) setLoading(false); }
   }, [projectId]);
+  const merge = useCallback((message: ProjectMessage) => setMessages(previous => [...previous.filter(item => item.id !== message.id), message].sort((a, b) => a.id - b.id)), []);
+  const visible = () => active && document.visibilityState === "visible";
+  // پیام‌ها با WebSocket می‌رسند؛ فقط وقتی گفتگو دیده می‌شود دریافت کامل (و خوانده‌شدن) انجام می‌شود
+  const live = useRealtime(event => {
+    if (event.type === "message.new" && event.project_id === projectId) {
+      merge(event.message);
+      if (!event.message.is_mine && visible()) void refresh();
+    }
+    if (event.type === "message.read" && event.project_id === projectId && visible()) void refresh();
+  }, () => { if (visible()) void refresh(); });
   useEffect(() => {
     if (!active) return;
     const controller = new AbortController();
@@ -43,10 +53,11 @@ export function ProjectConversation({ projectId, canSend, active }: { projectId:
       try { await refresh(controller.signal); } finally { reading = false; }
     }
     void read();
-    const timer = window.setInterval(() => void read(), 8000);
+    // فقط وقتی اتصال زنده قطع است، هر ۱۵ ثانیه یک بار بررسی می‌کنیم
+    const timer = live === "open" ? undefined : window.setInterval(() => void read(), 15000);
     document.addEventListener("visibilitychange", read);
     return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", read); };
-  }, [refresh, active]);
+  }, [refresh, active, live]);
   const lastId = messages.at(-1)?.id ?? null;
   useEffect(() => {
     const node = list.current;
@@ -62,14 +73,13 @@ export function ProjectConversation({ projectId, canSend, active }: { projectId:
     busy.current = true; setPending(true); setSendError("");
     try {
       const data = await marketplace<{ message: ProjectMessage }>(`projects/${projectId}/messages/`, { method: "POST", body: JSON.stringify({ body: body.trim() }) });
-      setMessages(previous => [...previous.filter(message => message.id !== data.message.id), data.message].sort((a, b) => a.id - b.id));
+      merge(data.message);
       setBody("");
-      await refresh();
       requestAnimationFrame(() => { if (list.current) list.current.scrollTop = list.current.scrollHeight; });
     } catch (reason) { setSendError(`${errorMessage(reason)} پیش از ارسال دوباره، گفتگو را تازه‌سازی کن و ثبت پیام را بررسی کن.`); }
     finally { busy.current = false; setPending(false); }
   }
-  return <section className="pm-panel" aria-labelledby="conversation-title"><div className="pm-panel-header"><div><h2 id="conversation-title">گفتگوی پروژه</h2><p className="pm-muted">فقط بین تو و همکارت · به‌روزرسانی خودکار هنگام باز بودن گفتگو</p></div><Button className="pm-button pm-button--secondary" variant="outline" disabled={pending} onClick={() => void refresh()}><RefreshCw aria-hidden="true" />تازه‌سازی</Button></div>
+  return <section className="pm-panel" aria-labelledby="conversation-title"><div className="pm-panel-header"><div><h2 id="conversation-title">گفتگوی پروژه</h2><p className="pm-muted">فقط بین تو و همکارت · <span className={`pm-live pm-live--${live}`} role="status">{live === "open" ? "اتصال زنده" : live === "connecting" ? "در حال اتصال…" : "اتصال زنده قطع است؛ تلاش دوباره…"}</span></p></div><Button className="pm-button pm-button--secondary" variant="outline" disabled={pending} onClick={() => void refresh()}><RefreshCw aria-hidden="true" />تازه‌سازی</Button></div>
     <div className="pm-panel-body pm-stack">
       <p className="pm-field-hint">در ورود، حداکثر ۲۰۰ پیام اخیر نمایش داده می‌شود. پیام‌ها با باز شدن گفتگو خوانده می‌شوند.</p>
       {error && <p className="pm-feedback pm-feedback--error" role="alert">{error}</p>}

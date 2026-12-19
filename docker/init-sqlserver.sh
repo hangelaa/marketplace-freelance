@@ -28,7 +28,7 @@ ELSE IF
   (SELECT COUNT(*) FROM [${DB_NAME}].sys.tables WHERE schema_id=1 AND name IN
     (N'Users',N'AdminAccounts',N'UserProfiles',N'Skills',N'UserSkills',N'Categories',N'UserPortfolios',N'UserCertificates',N'Projects',N'ProjectCategories',N'ProjectSkills',N'Proposals')) = 12
   AND (SELECT COUNT(*) FROM [${DB_NAME}].sys.triggers WHERE name IN
-    (N'TR_Users_HashPassword',N'TR_AdminAccounts_RequireAdminUser',N'TR_Projects_RegularEmployerOnly',N'TR_UserProfiles_RegularUsersOnly',N'TR_UserSkills_RegularUsersOnly',N'TR_UserPortfolios_RegularUsersOnly',N'TR_UserCertificates_RegularUsersOnly',N'TR_Proposals_ValidateAndAccept')) = 8
+    (N'TR_AdminAccounts_RequireAdminUser',N'TR_Projects_RegularEmployerOnly',N'TR_UserProfiles_RegularUsersOnly',N'TR_UserSkills_RegularUsersOnly',N'TR_UserPortfolios_RegularUsersOnly',N'TR_UserCertificates_RegularUsersOnly',N'TR_Proposals_ValidateAndAccept')) = 7
   SELECT N'complete';
 ELSE SELECT N'partial';"
 status="$(sql -Q "$status_sql" | tr -d '\r\n[:space:]')"
@@ -52,6 +52,14 @@ case "$status" in
     exit 1
     ;;
 esac
+
+# Assignment 5 tables (messages, submissions, reviews, notifications). The script is idempotent, so it runs on every start.
+if [[ "$DB_NAME" != FreelanceMarketplaceDB ]]; then
+  echo "migration_assignment05.sql targets FreelanceMarketplaceDB; refusing to run it for ${DB_NAME}." >&2
+  exit 2
+fi
+echo "Applying database/migration_assignment05.sql (idempotent)."
+"$SQLCMD" -C -S sqlserver -U sa -P "$MSSQL_SA_PASSWORD" -d "$DB_NAME" -b -I -i /schema/migration_assignment05.sql
 
 printf "IF NOT EXISTS (SELECT 1 FROM sys.sql_logins WHERE name = N'marketplace_app') CREATE LOGIN [marketplace_app] WITH PASSWORD = N'%s', CHECK_POLICY=ON, CHECK_EXPIRATION=OFF; ELSE ALTER LOGIN [marketplace_app] WITH PASSWORD = N'%s';\n" \
   "$DB_PASSWORD" "$DB_PASSWORD" > /tmp/marketplace-app-login.sql

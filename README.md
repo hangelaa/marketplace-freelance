@@ -1,119 +1,132 @@
-<<<<<<< Updated upstream
+# Freelance Marketplace (Peyvand)
 
-# marketplace-freelance
-
-=======
-
-# Freelance Marketplace
-
-A freelancing marketplace web application where clients can post projects and freelancers can browse available projects and submit proposals. Clients can review proposals and select a freelancer to work with.
+A freelancing marketplace web application where clients post projects, freelancers send proposals, and the two sides then work together in a private project workspace: messaging, delivery, revision requests, completion, and mutual reviews.
 
 This project is developed as part of the **Software Engineering Lab** course.
 
-## Project Goal
+| Layer    | Technology                                                           |
+| -------- | -------------------------------------------------------------------- |
+| Database | Microsoft SQL Server (2012 or later), database `FreelanceMarketplaceDB` |
+| Backend  | Django 5 (JSON API, raw parameterized SQL, session auth + CSRF), Django Channels + Daphne for WebSocket |
+| Frontend | Next.js 16 / React 19, Persian RTL, responsive                       |
 
-The goal is to design and implement a web application similar to Upwork and Ponisha, in which:
+## Features
 
-- Clients create and manage projects.
-- Freelancers build their profiles and portfolios.
-- Freelancers browse projects and submit proposals.
-- Clients review proposals and select a freelancer.
-- Admins manage users and oversee platform activities.
+### Accounts, projects and proposals (assignments 1–4)
 
-## Main Roles
+- Registration, login/logout, password reset (rate-limited), PBKDF2 password hashing in the backend.
+- Clients create, edit, publish (`Draft → Open`) and cancel projects with fixed or hourly pricing.
+- Freelancers browse open projects with **live search**, **autocomplete** suggestions (projects, skills, categories), and filters for category, skill, pricing type, budget range and sort order.
+- Freelancers submit one proposal per project; clients review, accept (atomic: the other pending proposals are rejected) or reject.
 
-| Role       | Description                                                                            |
-| ---------- | -------------------------------------------------------------------------------------- |
-| Client     | Posts projects, reviews proposals, and selects a freelancer.                           |
-| Freelancer | Creates a professional profile and portfolio, browses projects, and submits proposals. |
-| Admin      | Manages users and oversees platform activities.                                        |
+### Assignment 5: workspace, collaboration and lifecycle
+
+| Requirement | Where |
+| --- | --- |
+| **Project workspace**: project info, client and selected freelancer, agreed amount/rate, estimated time, status, messages, delivery history, role- and status-based actions | `/workspaces/<id>/` · `backend/marketplace/workspace.py` |
+| **Messaging**: text messages, sender and time, stored in DB, history, read/unread, unread counts (sidebar badge and per project) | `backend/marketplace/messaging.py` |
+| **Submission and revision**: description and result link, date, status; client approves (with confirmation) or requests a revision with a note; every version is kept | `ProjectSubmissions` table |
+| **Lifecycle**: `Draft → Open → In Progress → Submitted → (Requested Revision ↔ Submitted) → Completed`, `Draft/Open → Cancelled`; any other transition returns `409` | `TRANSITIONS` in `workspace.py` |
+| **Ratings and reviews**: 1–5 plus feedback and date, only after completion, once per party, only the two parties; average rating and received reviews on profiles | `backend/marketplace/reviews.py` |
+| **Access control**: only the owner and the selected freelancer can open the workspace, messages and deliveries (others, including admins, get `403`); every rule is enforced in the backend | all endpoints |
+
+### Optional features
+
+- **Notifications (7.1)**: in-app notifications for a new proposal, an accepted or rejected proposal, a new message, a delivery, a revision request, completion and a new review. Includes a notifications page (`/notifications/`), an unread badge in the sidebar, and marking one or all as read.
+- **Professional profile (7.2)**: portfolio items and certificates (add/delete on your own profile, shown on public profiles), location, skills, number of completed projects, and rating summary.
+- **Real-time messaging and notifications (7.3)**: a WebSocket connection (Django Channels, `ws://<backend>:8000/ws/`) pushes new messages, read receipts, notifications and workspace status changes to the browser with no page reload. The browser reconnects automatically, and falls back to slow polling only while the socket is down.
+
+Deliveries are links. File upload is not implemented, so the file-size, file-type and file-access rules do not apply.
 
 ## Database
 
-- **DBMS:** Microsoft SQL Server
-- **Minimum SQL Server version:** SQL Server 2012 or later
-- **Database name:** `FreelanceMarketplaceDB`
-- **Database management tool:** SQL Server Management Studio (SSMS)
+Tables from `database/schema.sql`: `Users`, `AdminAccounts`, `UserProfiles`, `Skills`, `UserSkills`, `Categories`, `UserPortfolios`, `UserCertificates`, `Projects`, `ProjectCategories`, `ProjectSkills`, `Proposals`.
 
-The database supports users, freelancer profiles, skills, portfolios, certificates, projects, project categories, required project skills, and proposals.
+Added by `database/migration_assignment05.sql`: `ProjectMessages`, `ProjectSubmissions`, `Reviews`, `Notifications`, plus the `Submitted` and `Requested Revision` project statuses. See [docs/database-changes.md](docs/database-changes.md) for the reasoning behind each change.
 
-### Database Structure
+Key constraints: one proposal per freelancer and project, at most one accepted proposal per project (filtered unique index), at most one pending delivery per project, one review per person and project, rating `CHECK 1–5`. Triggers act as a second line of defence behind the backend checks.
 
-The database contains 12 main tables:
+## Running the project
 
-| Table               | Purpose                                             |
-| ------------------- | --------------------------------------------------- |
-| `Users`             | Stores user account information and user types.     |
-| `AdminAccounts`     | Identifies users who have administrative accounts.  |
-| `UserProfiles`      | Stores additional professional profile information. |
-| `Skills`            | Stores the skills available on the platform.        |
-| `UserSkills`        | Connects users with their skills.                   |
-| `Categories`        | Stores project categories.                          |
-| `UserPortfolios`    | Stores users' portfolio items.                      |
-| `UserCertificates`  | Stores users' certificates and credentials.         |
-| `Projects`          | Stores projects posted by clients.                  |
-| `ProjectCategories` | Connects projects with their categories.            |
-| `ProjectSkills`     | Connects projects with their required skills.       |
-| `Proposals`         | Stores freelancers' proposals for projects.         |
+### 1. Database
 
-### Design Decisions
+**Option A, Docker** (SQL Server 2022 + backend):
 
-- **Primary keys and foreign keys:** Primary keys identify records, while foreign keys maintain valid relationships between related tables.
-- **Many-to-many relationships:** `UserSkills`, `ProjectCategories`, and `ProjectSkills` are junction tables. Their composite primary keys prevent duplicate relationships.
-- **Project pricing:** A project uses either fixed pricing (`Fixed`) or hourly pricing (`Hourly`). A `CHECK` constraint ensures that only the relevant price field is populated and that its value is positive.
-- **Proposal uniqueness:** A `UNIQUE` constraint on `(ProjectID, FreelancerID)` prevents a freelancer from submitting more than one proposal for the same project.
-- **Data validation:** `CHECK`, `UNIQUE`, `DEFAULT`, and foreign-key constraints enforce important data-integrity rules.
-- **Indexes:** Indexes support common lookups. A filtered unique index ensures that a project can have at most one accepted proposal.
-- **Triggers:** Triggers enforce business rules involving multiple records, such as restricting project creation and proposals to regular users, preventing proposals on one's own project, allowing new proposals only for open projects, and updating a project's status when a proposal is accepted.
-- **Password storage:** The `Users` table stores a password hash rather than a plaintext password. The demo seed values are placeholders and must be replaced with real password hashes before production use.
-
-## Database Setup
-
-### Prerequisites
-
-- Microsoft SQL Server 2012 or later
-- SQL Server Management Studio (SSMS)
-
-### 1. Create the database
-
-Open SSMS, connect to your SQL Server instance, and execute:
-
-```sql
-CREATE DATABASE FreelanceMarketplaceDB;
-GO
+```bash
+cp docker.env.example .env      # then replace every value with a generated secret
+docker compose up -d --build
 ```
 
-Then select `FreelanceMarketplaceDB` as the active database, or make sure each script is executed against that database.
+On first start, `db-init` creates the database from `schema.sql`. On every start it applies `migration_assignment05.sql`, which is idempotent.
 
-### 2. Execute the SQL files
+**Option B, existing SQL Server (SSMS)**: create `FreelanceMarketplaceDB`, then run in order:
 
-Run the files in the following order:
+1. `database/schema.sql`
+2. `database/seed.sql` (optional sample data)
+3. `database/migration_assignment05.sql` (**required** for the workspace, messages, reviews and notifications; safe to re-run)
 
-1. **`database/schema.sql`** — creates the tables, constraints, indexes, and triggers.
-2. **`database/seed.sql`** — inserts sample data for testing and demonstration.
-3. **`database/queries.sql`** — contains example queries for retrieving and examining the stored data.
+### 2. Backend
 
-In SSMS, open each file using **File → Open → File**, select `FreelanceMarketplaceDB` in the database dropdown, and click **Execute**.
+```bash
+python -m venv .venv && source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+cd backend
+# backend/.env: DJANGO_SECRET_KEY, DB_HOST, DB_USER, DB_PASSWORD (see config/settings.py)
+python manage.py migrate        # Django session tables only
+python manage.py shell -c "from marketplace import seed_dev; seed_dev.run()"   # demo accounts (dev only)
+python manage.py runserver 127.0.0.1:8000   # Daphne (ASGI): serves HTTP and WebSocket /ws/
+```
 
-> Run `schema.sql` before `seed.sql`, because the seed data depends on the tables and constraints created by the schema. Run `queries.sql` after the seed file if you want to see results based on the sample data.
+Demo accounts created by `seed_dev` (password `Demo-Pass-2026!`): `demo.client@marketplace.local`, `demo.freelancer@marketplace.local`, `demo.freelancer2@marketplace.local`, `demo.admin@marketplace.local`.
 
-### 3. Verify the setup
+### 3. Frontend
 
-After running the scripts, expand **Databases → FreelanceMarketplaceDB → Tables** in Object Explorer. You should see the tables listed in the Database Structure section.
+```bash
+cd frontend
+npm ci
+npm run dev        # http://127.0.0.1:3000
+```
 
-**Note:** The sample data is for development and testing only. In particular, replace the placeholder password-hash values with properly generated password hashes before using the application with real accounts.
+### Tests
+
+```bash
+cd backend
+DB_ENGINE=sqlite DJANGO_SECRET_KEY=test python manage.py test   # 93 tests, no SQL Server needed
+cd ../frontend
+npm run typecheck && npm run lint && npm test
+```
+
+The backend tests cover the full lifecycle, access control, illegal transitions, duplicate reviews, messaging, notifications and the profile additions.
+
+## Demo scenario (assignment 5, section 12)
+
+1. Log in as the client, create and publish a project (`/my/projects/new/`).
+2. Log in as each freelancer and submit a proposal (`/projects/<id>/`).
+3. As the client, accept one proposal. The other proposal is rejected automatically, and both freelancers get a notification.
+4. The client and the selected freelancer open `/workspaces/<id>/`.
+5. The other freelancer opening the same URL gets **403, access denied**.
+6. Both sides exchange messages; unread badges and read receipts update.
+7. The freelancer delivers work (description + link).
+8. The client requests a revision with a note.
+9. The freelancer delivers version 2.
+10. The client approves after a confirmation dialog.
+11. The project becomes **Completed**.
+12. Both sides leave a rating and feedback, which appear on the profiles (`/users/<id>/`).
+13. A second review, another delivery, or any other illegal status change is rejected with `409`.
 
 ## Documentation
 
 - [Requirements analysis](docs/requirements.md)
+- [API reference](docs/api.md)
+- [Database changes](docs/database-changes.md)
+- [Frontend notes](frontend/README.md)
 
-## Team Members
+## Team members
 
 - Hana Hatami — GitHub: [hangelaa](https://github.com/hangelaa)
 - Matin Sadeghi — GitHub: [Matin-sadeghi](https://github.com/Matin-sadeghi)
 - Hossein Ahmadian — GitHub: [Hossein-Ahmadian](https://github.com/hsn827613)
 
-## Project Management
+## Project management
 
 - Jira board: [Freelance Marketplace project board](https://hatamihaana188.atlassian.net/jira/software/projects/SCRUM/boards/1)
-  > > > > > > > Stashed changes

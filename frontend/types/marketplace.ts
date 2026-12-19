@@ -44,9 +44,12 @@ export interface Reputation {
   rating: { average: number | null; count: number }; reviews: Review[];
   completed_as_freelancer: number; completed_as_client: number;
 }
+export interface PortfolioItem { id: number; title: string; description: string | null; url: string | null; created_at: string }
+export interface Certificate { id: number; title: string; issuer: string | null; issue_date: string | null; url: string | null; created_at: string }
 export interface PublicProfile extends Reputation {
   first_name: string; last_name: string; professional_title: string | null;
   bio: string | null; location: string | null; skills: CatalogItem[];
+  portfolio: PortfolioItem[]; certificates: Certificate[];
 }
 export interface Profile extends PublicProfile { email: string }
 export interface ProfilePayload {
@@ -79,3 +82,9 @@ export interface UnreadMessages { total: number; projects: { project_id: number;
 export interface SearchSuggestions {
   projects: { id: number; title: string }[]; skills: CatalogItem[]; categories: CatalogItem[];
 }
+export type NotificationKind = "proposal_received" | "proposal_accepted" | "proposal_rejected" | "message_received" | "work_submitted" | "revision_requested" | "project_completed" | "review_received";
+export interface AppNotification {
+  id: number; kind: NotificationKind; title: string; project: { id: number; title: string | null } | null;
+  created_at: string; read_at: string | null;
+}
+export interface NotificationList extends Results<AppNotification> { unread_count: number }

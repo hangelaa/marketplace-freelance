@@ -8,6 +8,7 @@ from urllib.parse import urlparse
 from django.db import transaction
 
 from .common import ApiError, Form, endpoint, execute, fetch_all, fetch_one, insert, money_str, read_json, require_regular_user
+from .notifications import notify
 from .projects import get_owned_project, get_project_or_404, load_tags, project_json, project_response
 
 # ============================================================ چرخه‌ی حیات پروژه
@@ -61,6 +62,11 @@ def load_workspace_access(request, project_id):
     if accepted is None:
         raise ApiError(409, "هنوز پیشنهادی برای این پروژه پذیرفته نشده است.")
     return project, accepted, role
+
+
+def accepted_freelancer(project_id):
+    """شناسه‌ی فریلنسر منتخب پروژه."""
+    return fetch_one("SELECT FreelancerID FROM dbo.Proposals WHERE ProjectID = %s AND ProposalStatus = 'Accepted'", [project_id])["FreelancerID"]
 
 
 def submission_json(row):
@@ -203,6 +209,7 @@ def submit_work(request, project_id):
             "INSERT INTO dbo.ProjectSubmissions (ProjectID, VersionNumber, Description, ResultURL, SubmissionStatus) VALUES (%s, %s, %s, %s, 'Pending Review')",
             [project_id, version, description, result_url],
         )
+        notify(project["EmployerID"], "work_submitted", project_id, project["Title"])
     submission = fetch_one("SELECT * FROM dbo.ProjectSubmissions WHERE SubmissionID = %s", [submission_id])
     return {"message": "نتیجه‌ی کار برای کارفرما ارسال شد.", "submission": submission_json(submission)}, 201
 
@@ -228,6 +235,7 @@ def approve_work(request, project_id):
     with transaction.atomic():
         transition_project(project_id, "Submitted", "Completed")
         decide_submission(project_id, "Approved", None)
+        notify(accepted_freelancer(project_id), "project_completed", project_id, project["Title"])
     return {"message": "پروژه با موفقیت تکمیل شد.", "project": project_response(project_id, request.user.pk)}
 
 
@@ -244,6 +252,7 @@ def request_revision(request, project_id):
     with transaction.atomic():
         transition_project(project_id, "Submitted", "Requested Revision")
         decide_submission(project_id, "Revision Requested", note)
+        notify(accepted_freelancer(project_id), "revision_requested", project_id, project["Title"])
     return {"message": "درخواست اصلاح برای فریلنسر ثبت شد.", "project": project_response(project_id, request.user.pk)}
 
 

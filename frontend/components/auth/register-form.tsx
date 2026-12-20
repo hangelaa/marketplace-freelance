@@ -19,7 +19,7 @@ import { registerSchema, type RegisterValues } from "@/lib/auth/schema";
 import { register as registerAccount } from "@/lib/api/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { registrationDestination, roleContent, type OnboardingRole } from "@/lib/auth/onboarding";
+import { registrationDestination, rememberDashboard, roleContent, type OnboardingRole } from "@/lib/auth/onboarding";
 export function RegisterForm({
   unavailable = false,
   role = null,
@@ -48,6 +48,7 @@ export function RegisterForm({
     setError("");
     try {
       await registerAccount(values);
+      if (role) rememberDashboard(values.email, role);
       window.location.replace(registrationDestination());
     } catch (reason) {
       setError(
@@ -61,21 +62,22 @@ export function RegisterForm({
     errors[name] ? `${name}-error` : undefined;
   return (
     <motion.div
-      className="auth-content"
+      className="auth-content registration-card"
       initial={reduced ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.32 }}
     >
-      <div className="login-heading-icon" aria-hidden="true">
-        <UserRoundPlus size={24} strokeWidth={1.7} />
-      </div>
-      <span className="eyebrow">شروع مسیر، با پیوند</span>
-      <h1 className="form-heading">ساخت حساب کاربری</h1>
-      <p className="form-description">
-        به پیوند خوش آمدی! برای ساخت حساب، اطلاعات زیر را وارد کن.
-      </p>
-      <p className="form-description session-feedback">
-        {role ? `مسیر شروع: ${roleContent[role].title}` : "می‌خواهی مسیر شروع همکاری‌ات را انتخاب کنی؟"}{" "}
+      <header className="registration-heading">
+        <div className="login-heading-icon" aria-hidden="true">
+          <UserRoundPlus size={24} strokeWidth={1.7} />
+        </div>
+        <div>
+          <span className="eyebrow">به پیوند خوش آمدی</span>
+          <h1 className="form-heading">ساخت حساب کاربری</h1>
+        </div>
+      </header>
+      <p className="registration-role">
+        <span>{role ? `مسیر شروع: ${roleContent[role].title}` : "کارفرما هستی یا فریلنسر؟"}</span>
         <Link href="/role-selection/" className="text-link">{role ? "تغییر مسیر" : "انتخاب مسیر"}</Link>
       </p>
       {unavailable && (

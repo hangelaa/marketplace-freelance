@@ -91,6 +91,13 @@
 .marketplace .pm-pagination p { margin: 0; font-size: 12px; color: var(--muted-foreground); }
 .marketplace .pm-project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
 .marketplace .pm-home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+.marketplace .pm-role-choice { display: grid; justify-items: start; gap: 12px; padding: 24px; text-align: start; cursor: pointer; }
+.marketplace .pm-role-choice:is(:hover, :focus-visible) { border-color: var(--primary); }
+.marketplace .pm-role-choice > svg { color: var(--primary); }
+.marketplace .pm-home-metrics { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 0; background: color-mix(in srgb, var(--primary) 5%, var(--card)); }
+.pm-home-metrics > div { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; padding: clamp(10px, 2vw, 24px); font-size: 13px; }
+.pm-home-metrics > div + div { border-inline-start: 1px solid var(--border); }
+.pm-home-metrics dd { margin: 0; color: var(--primary); font-size: 24px; font-weight: 800; }
 .marketplace .pm-panel-header h2 { display: flex; align-items: center; gap: 10px; }
 .marketplace .pm-panel-header h2 svg { color: var(--primary); }
 .marketplace .pm-home-list { list-style: none; margin: 0; padding: 0 24px; }

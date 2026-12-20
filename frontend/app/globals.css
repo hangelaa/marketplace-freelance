@@ -221,6 +221,17 @@ button, a, input { transition: background-color 160ms ease, border-color 160ms e
 .auth-content .form-heading { font-size: clamp(24px, 2.1vw, 29px); margin-bottom: 8px; }
 .auth-content .form-description { font-size: 13px; line-height: 2; text-wrap: pretty; }
 .auth-content .login-form { margin-top: 28px; gap: 22px; }
+.auth-content.registration-card { max-width: 580px; container-type: inline-size; }
+.registration-heading, .registration-role { display: flex; align-items: center; gap: 14px; }
+.registration-heading .login-heading-icon, .registration-heading .form-heading { margin: 0; }
+.registration-role { justify-content: space-between; flex-wrap: wrap; gap: 4px; margin-top: 20px; padding-inline: 14px; border-radius: 12px; background: color-mix(in srgb, var(--primary) 7%, var(--card)); font-size: 13px; }
+.registration-role .text-link { min-height: 44px; display: inline-flex; align-items: center; }
+.registration-card .login-form { margin-top: 20px; gap: 16px; }
+@container (min-width: 480px) {
+  .registration-card .login-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; }
+  .registration-card .field-group { min-width: 0; }
+  .registration-card .form-feedback, .registration-card .submit-button { grid-column: 1 / -1; }
+}
 .auth-content .field-label { font-size: 13px; }
 .auth-content .forgot-password { display: inline-flex; align-items: center; align-self: flex-start; text-align: start; font-size: 11px; min-height: 44px; }
 .auth-content .input-wrap:focus-within .field-icon { color: var(--primary); }

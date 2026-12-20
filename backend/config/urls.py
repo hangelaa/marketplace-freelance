@@ -1,9 +1,12 @@
+from django.conf import settings
 from django.urls import path,include
+from django.views.generic import RedirectView
 from accounts import password_reset, registration, views
 
 urlpatterns = [
     path("", views.login_page, name="home"),
     path("login/", views.login_page, name="login-page"),
+    path("register/", RedirectView.as_view(url=f"{settings.FRONTEND_ORIGIN}/register/"), name="register-page"),
     path("welcome/", views.welcome_page, name="welcome"),
     path("api/auth/login/", views.api_login, name="api-login"),
     path("api/auth/logout/", views.api_logout, name="api-logout"),

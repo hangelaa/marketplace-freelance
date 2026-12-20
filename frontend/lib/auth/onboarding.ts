@@ -1,6 +1,16 @@
 // A UI preference only. The backend's account types remain Regular / Admin.
 export type OnboardingRole = "employer" | "freelancer";
 export const onboardingCookie = "peyvand_onboarding";
+export function dashboardKey(email: string) {
+  return `peyvand:dashboard:${email.trim().toLowerCase()}`;
+}
+export function rememberDashboard(email: string, role: OnboardingRole) {
+  try {
+    localStorage.setItem(dashboardKey(email), role);
+  } catch {
+    // Storage is optional; the current dashboard still works without it.
+  }
+}
 export function parseOnboardingRole(value: unknown): OnboardingRole | null {
   return value === "employer" || value === "freelancer" ? value : null;
 }

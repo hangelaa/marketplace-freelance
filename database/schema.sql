@@ -27,6 +27,7 @@ CREATE TABLE dbo.Users (
     Email           NVARCHAR(255) NOT NULL,
     Mobile          NVARCHAR(30) NULL,
     PasswordHash    NVARCHAR(255) NOT NULL,
+    DashboardPreference NVARCHAR(10) NULL CONSTRAINT CK_Users_DashboardPreference CHECK (DashboardPreference IN ('employer', 'freelancer')),
     AccountStatus   NVARCHAR(20) NOT NULL
         CONSTRAINT DF_Users_AccountStatus DEFAULT ('Active'),
     UserType        NVARCHAR(20) NOT NULL

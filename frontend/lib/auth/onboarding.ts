@@ -14,6 +14,12 @@ export function rememberDashboard(email: string, role: OnboardingRole) {
 export function parseOnboardingRole(value: unknown): OnboardingRole | null {
   return value === "employer" || value === "freelancer" ? value : null;
 }
+export function initialDashboard(email: string, preference: unknown): OnboardingRole | null {
+  const saved = parseOnboardingRole(preference);
+  if (saved) return saved;
+  try { return parseOnboardingRole(localStorage.getItem(dashboardKey(email))); }
+  catch { return null; }
+}
 export function registrationDestination(): string {
   // Registration returns 201, not an authenticated session.
   return "/login/?registered=1";

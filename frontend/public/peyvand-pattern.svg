@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="152" height="136" fill="none" stroke="#b6baff" stroke-width="4.5" stroke-linecap="round">
+  <g id="link" opacity=".105">
+    <path d="M16 9h-3a8 8 0 0 0 0 16h8a8 8 0 0 0 8-8v-3"/>
+    <path opacity=".55" d="M24 31h3a8 8 0 0 0 0-16h-8a8 8 0 0 0-8 8v3"/>
+  </g>
+  <use href="#link" x="76" y="68"/>
+</svg>

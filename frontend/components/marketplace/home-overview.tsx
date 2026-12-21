@@ -1,23 +1,23 @@
 "use client";
+import { saveDashboard } from "@/lib/api/auth";
 import Link from "next/link";
 import { useState } from "react";
-import { dashboardKey, parseOnboardingRole, rememberDashboard, roleContent, type OnboardingRole } from "@/lib/auth/onboarding";
+import { initialDashboard, rememberDashboard, roleContent, type OnboardingRole } from "@/lib/auth/onboarding";
 import { ArrowLeft, BriefcaseBusiness, FileCheck2 } from "lucide-react";
 import type { MyProposal, OwnedProject, Results } from "@/types/marketplace";
 import { dateText, moneyText, numberText, projectStatuses } from "@/lib/marketplace";
 import { useResource } from "./hooks";
 import { EmptyState, ErrorState, LoadingState, PageHeading, StatusBadge } from "./primitives";
 
-export function HomeOverview({ email }: { email: string }) {
-  const [role, setRole] = useState<OnboardingRole | null>(() => {
-    try { return parseOnboardingRole(localStorage.getItem(dashboardKey(email))); }
-    catch { return null; }
-  });
+export function HomeOverview({ email, preference }: { email: string; preference?: OnboardingRole | null }) {
+  const [role, setRole] = useState(() => initialDashboard(email, preference));
   const projects = useResource<Results<OwnedProject>>(role === "freelancer" ? null : "my/projects/");
   const proposals = useResource<Results<MyProposal>>(role === "employer" ? null : "my/proposals/");
   function choose(next: OnboardingRole) {
     rememberDashboard(email, next);
     setRole(next);
+    // Keep the local choice usable when the server is unreachable.
+    void saveDashboard(next).catch(() => undefined);
   }
   if ((!projects.data && projects.loading) || (!proposals.data && proposals.loading)) return <LoadingState label="در حال آماده‌سازی خانه…" />;
   if (projects.error) return <ErrorState error={projects.error} retry={() => void projects.reload()} />;

@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { marketplace, errorMessage } from "@/lib/api/marketplace";
 import { dateText, moneyText, numberText, pricingLabels, proposalStatuses, projectStatuses } from "@/lib/marketplace";
 import type { MyProposal, Results } from "@/types/marketplace";
-import { useResource } from "./hooks";
+import { useMarketplaceRefresh, useResource } from "./hooks";
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, PageHeading, StatusBadge } from "./primitives";
 
 export function MyProposals() {
@@ -14,6 +14,7 @@ export function MyProposals() {
   const [status, setStatus] = useState(""); const [search, setSearch] = useState("");
   const [withdrawing, setWithdrawing] = useState<MyProposal | null>(null);
   const [pending, setPending] = useState(false); const busy = useRef(false);
+  useMarketplaceRefresh("proposals", () => { if (!busy.current) void resource.reload(); });
   const [error, setError] = useState(""); const [success, setSuccess] = useState("");
   const all = resource.data?.results;
   const rows = useMemo(() => (all || []).filter(item => (!status || item.status === status) && item.project.title.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())), [all, status, search]);

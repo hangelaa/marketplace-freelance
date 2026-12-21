@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { Conversation } from "@/lib/conversation";
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { RefreshCw, Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -9,7 +10,15 @@ import type { ProjectMessage, Results } from "@/types/marketplace";
 import { LoadingState } from "./primitives";
 import { useRealtime, useUnsavedChanges } from "./hooks";
 
-export function ProjectConversation({ projectId, canSend, active }: { projectId: number; canSend: boolean; active: boolean }) {
+type Props = { projectId: number; canSend: boolean; active: boolean };
+
+export function ProjectConversation(props: Props) {
+  return <ConversationPanel key={props.projectId} {...props} />;
+}
+
+function ConversationPanel({ projectId, canSend, active }: Props) {
+  const [chat] = useState(() => new Conversation());
+  const session = useRef<AbortController | null>(null);
   const [messages, setMessages] = useState<ProjectMessage[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -19,45 +28,53 @@ export function ProjectConversation({ projectId, canSend, active }: { projectId:
   const busy = useRef(false);
   const list = useRef<HTMLDivElement>(null);
   const previousLast = useRef<number | null>(null);
-  const refresh = useCallback(async (signal?: AbortSignal) => {
+  const refresh = useCallback(async () => {
+    const signal = session.current?.signal;
+    if (!signal || signal.aborted || document.visibilityState !== "visible") return;
     try {
-      const data = await marketplace<Results<ProjectMessage>>(`projects/${projectId}/messages/?limit=200`, { signal });
-      if (signal?.aborted) return;
-      setMessages(previous => {
-        const merged = new Map(previous.map(message => [message.id, message]));
-        data.results.forEach(message => merged.set(message.id, message));
-        return [...merged.values()].sort((a, b) => a.id - b.id);
-      });
+      await chat.sync(async query => {
+        signal.throwIfAborted();
+        const data = await marketplace<Results<ProjectMessage>>(`projects/${projectId}/messages/?${query}`, { signal });
+        return data.results;
+      }, signal);
+      if (signal.aborted) return;
+      setMessages(chat.messages);
       setError("");
       window.dispatchEvent(new Event("peyvand:unread-changed"));
-    } catch (reason) { if (!signal?.aborted) setError(errorMessage(reason)); }
-    finally { if (!signal?.aborted) setLoading(false); }
-  }, [projectId]);
-  const merge = useCallback((message: ProjectMessage) => setMessages(previous => [...previous.filter(item => item.id !== message.id), message].sort((a, b) => a.id - b.id)), []);
-  const visible = () => active && document.visibilityState === "visible";
-  // پیام‌ها با WebSocket می‌رسند؛ فقط وقتی گفتگو دیده می‌شود دریافت کامل (و خوانده‌شدن) انجام می‌شود
+    } catch (reason) { if (!signal.aborted) setError(errorMessage(reason)); }
+    finally { if (!signal.aborted) setLoading(false); }
+  }, [chat, projectId]);
+  function merge(message: ProjectMessage) {
+    chat.merge([message]);
+    setMessages(chat.messages);
+  }
   const live = useRealtime(event => {
     if (event.type === "message.new" && event.project_id === projectId) {
       merge(event.message);
-      if (!event.message.is_mine && visible()) void refresh();
+      if (!event.message.is_mine) void refresh();
     }
-    if (event.type === "message.read" && event.project_id === projectId && visible()) void refresh();
-  }, () => { if (visible()) void refresh(); });
+    if (event.type === "message.read" && event.project_id === projectId) void refresh();
+  }, refresh);
   useEffect(() => {
     if (!active) return;
-    const controller = new AbortController();
-    let reading = false;
-    async function read() {
-      if (document.visibilityState !== "visible" || reading) return;
-      reading = true;
-      try { await refresh(controller.signal); } finally { reading = false; }
+    function visibilityChanged() {
+      session.current?.abort();
+      if (document.visibilityState !== "visible") return;
+      session.current = new AbortController();
+      void refresh();
     }
-    void read();
-    // فقط وقتی اتصال زنده قطع است، هر ۱۵ ثانیه یک بار بررسی می‌کنیم
-    const timer = live === "open" ? undefined : window.setInterval(() => void read(), 15000);
-    document.addEventListener("visibilitychange", read);
-    return () => { controller.abort(); window.clearInterval(timer); document.removeEventListener("visibilitychange", read); };
-  }, [refresh, active, live]);
+    visibilityChanged();
+    document.addEventListener("visibilitychange", visibilityChanged);
+    return () => {
+      session.current?.abort();
+      document.removeEventListener("visibilitychange", visibilityChanged);
+    };
+  }, [active, refresh]);
+  useEffect(() => {
+    if (!active || live === "open") return;
+    const timer = window.setInterval(() => void refresh(), 15000);
+    return () => window.clearInterval(timer);
+  }, [active, live, refresh]);
   const lastId = messages.at(-1)?.id ?? null;
   useEffect(() => {
     const node = list.current;

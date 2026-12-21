@@ -57,13 +57,14 @@ cp docker.env.example .env      # then replace every value with a generated secr
 docker compose up -d --build
 ```
 
-On first start, `db-init` creates the database from `schema.sql`. On every start it applies `migration_assignment05.sql`, which is idempotent.
+On first start, `db-init` creates the database from `schema.sql`. On every start it applies the two idempotent migrations listed below.
 
 **Option B, existing SQL Server (SSMS)**: create `FreelanceMarketplaceDB`, then run in order:
 
 1. `database/schema.sql`
 2. `database/seed.sql` (optional sample data)
 3. `database/migration_assignment05.sql` (**required** for the workspace, messages, reviews and notifications; safe to re-run)
+4. `database/migration_dashboard_preference.sql` (required before starting the updated authentication backend)
 
 ### 2. Backend
 

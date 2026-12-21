@@ -4,6 +4,7 @@
 چند بار اجرا کردن آن ضرری ندارد؛ چیزی که از قبل هست دوباره ساخته نمی‌شود.
 """
 from django.contrib.auth.hashers import make_password
+from django.db import transaction
 
 from .common import execute, fetch_all, fetch_one, insert
 
@@ -17,14 +18,24 @@ DEMO_USERS = [
 ]
 
 
+@transaction.atomic
 def _ensure_user(email, first_name, last_name, user_type):
     row = fetch_one("SELECT UserID FROM dbo.Users WHERE Email = %s", [email])
     if row:
         return row["UserID"]
-    user_id = insert(
+    # Legacy Users triggers generate the identity in another scope and replace the hash.
+    encoded_password = make_password(DEMO_PASSWORD)
+    execute(
         "INSERT INTO dbo.Users (FirstName, LastName, Email, PasswordHash, UserType) VALUES (%s, %s, %s, %s, %s)",
-        [first_name, last_name, email, make_password(DEMO_PASSWORD), user_type],
+        [first_name, last_name, email, DEMO_PASSWORD, user_type],
     )
+    updated = execute("UPDATE dbo.Users SET PasswordHash = %s WHERE Email = %s", [encoded_password, email])
+    if updated != 1:
+        raise RuntimeError("New demo user password hash could not be finalized.")
+    row = fetch_one("SELECT UserID FROM dbo.Users WHERE Email = %s", [email])
+    if not row:
+        raise RuntimeError("New demo user could not be retrieved.")
+    user_id = row["UserID"]
     if user_type == "Admin":
         execute("INSERT INTO dbo.AdminAccounts (UserID) VALUES (%s)", [user_id])
     return user_id
@@ -56,6 +67,7 @@ def _create_project(owner_id, title, description, pricing_type, amount, status, 
     return project_id
 
 
+@transaction.atomic
 def run():
     ids = {email: _ensure_user(email, first, last, user_type) for email, first, last, user_type in DEMO_USERS}
     client_id = ids["demo.client@marketplace.local"]

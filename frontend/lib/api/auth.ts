@@ -1,4 +1,5 @@
 import type { ForgotPasswordValues, LoginValues, RegisterValues, ResetPasswordValues } from "@/lib/auth/schema";
+import type { OnboardingRole } from "@/lib/auth/onboarding";
 import type { AuthUser } from "@/types/auth";
 export class AuthError extends Error {
   constructor(message: string, public status: number) { super(message); this.name = "AuthError"; }
@@ -30,13 +31,15 @@ export async function csrfToken(): Promise<string> {
   if (!value) throw new AuthError("کوکی امنیتی دریافت نشد. کوکی‌های مرورگر را فعال و صفحه را تازه‌سازی کنید.", 403);
   return decodeURIComponent(value);
 }
-async function mutate(action: "login" | "logout" | "register" | "password-reset" | "password-reset-confirm", body: object) {
+async function mutate(action: "dashboard-preference" | "login" | "logout" | "register" | "password-reset" | "password-reset-confirm", body: object) {
   const token = await csrfToken();
   return request<{ ok: boolean }>(action, { method: "POST", headers: { "Content-Type": "application/json", "X-CSRFToken": token }, body: JSON.stringify(body) });
 }
 export const login = (values: LoginValues) => mutate("login", values);
-export const register = ({ fullName, email, password }: RegisterValues) => mutate("register", { fullName, email, password });
+export const register = ({ fullName, email, password }: RegisterValues, dashboardPreference?: OnboardingRole) =>
+  mutate("register", { fullName, email, password, dashboardPreference });
 export const requestPasswordReset = ({ email }: ForgotPasswordValues) => mutate("password-reset", { email });
 export const confirmPasswordReset = (link: { uid: string; token: string }, { password }: ResetPasswordValues) => mutate("password-reset-confirm", { ...link, password });
+export const saveDashboard = (dashboardPreference: OnboardingRole) => mutate("dashboard-preference", { dashboardPreference });
 export const logout = () => mutate("logout", {});
 export const me = () => request<AuthUser>("me");

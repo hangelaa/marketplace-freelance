@@ -31,6 +31,8 @@ class MarketplaceUser:
     is_active: bool = True
     is_staff: bool = False
     is_superuser: bool = False
+    dashboard_preference: str | None = None
+    user_type: str = "Regular"
     _meta = _UserMeta()
 
     @property
@@ -72,7 +74,7 @@ def verify_password(password: str, encoded: str) -> bool:
 def _user_from_row(row):
     return MarketplaceUser(
         user_id=row[0], email=row[1], first_name=row[2], last_name=row[3],
-        password_hash=row[4], account_status=row[5], is_active=(row[5] == "Active"),
+        dashboard_preference=row[6], user_type=row[7], password_hash=row[4], account_status=row[5], is_active=(row[5] == "Active"),
     )
 
 
@@ -83,7 +85,7 @@ class MarketplaceAuthBackend:
             return None
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT UserID, Email, FirstName, LastName, PasswordHash, AccountStatus "
+                "SELECT UserID, Email, FirstName, LastName, PasswordHash, AccountStatus, DashboardPreference, UserType "
                 "FROM dbo.Users WHERE Email = %s", [identifier],
             )
             row = cursor.fetchone()
@@ -107,7 +109,7 @@ class MarketplaceAuthBackend:
     def get_user(self, user_id):
         with connection.cursor() as cursor:
             cursor.execute(
-                "SELECT UserID, Email, FirstName, LastName, PasswordHash, AccountStatus "
+                "SELECT UserID, Email, FirstName, LastName, PasswordHash, AccountStatus, DashboardPreference, UserType "
                 "FROM dbo.Users WHERE UserID = %s", [user_id],
             )
             row = cursor.fetchone()

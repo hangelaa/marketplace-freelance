@@ -36,6 +36,7 @@ services:
     volumes:
       - ./database/schema.sql:/schema/schema.sql:ro
       - ./database/migration_assignment05.sql:/schema/migration_assignment05.sql:ro
+      - ./database/migration_dashboard_preference.sql:/schema/migration_dashboard_preference.sql:ro
       - ./docker/init-sqlserver.sh:/scripts/init-sqlserver.sh:ro
     entrypoint: ["/bin/bash", "/scripts/init-sqlserver.sh"]
     restart: "no"

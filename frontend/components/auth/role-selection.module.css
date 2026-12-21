@@ -2,6 +2,9 @@
 .header, .footer { display: flex; align-items: center; justify-content: space-between; gap: var(--page-gap); }
 .header > a:last-child, .footer a { display: inline-flex; align-items: center; min-height: 44px; }
 .main { width: 100%; max-width: 880px; margin: auto; padding-block: 64px 40px; }
+@media (prefers-reduced-motion: no-preference) {
+  .main { animation: var(--page-arrival); }
+}
 .intro { text-align: center; margin-bottom: 40px; }
 .intro h1 { font-size: clamp(26px, 3vw, 34px); font-weight: 800; line-height: 1.6; margin: 0 0 12px; }
 .intro p { color: var(--muted-foreground); line-height: 2; margin: 0; }

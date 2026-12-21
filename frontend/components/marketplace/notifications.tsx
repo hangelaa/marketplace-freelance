@@ -19,7 +19,7 @@ function target(item: AppNotification): string | null {
     proposal_received: `/projects/${id}/`,
     proposal_rejected: "/my/proposals/",
     proposal_accepted: `/workspaces/${id}/`,
-    message_received: `/workspaces/${id}/`,
+    message_received: `/messages/?project=${id}`,
     work_submitted: `/workspaces/${id}/`,
     revision_requested: `/workspaces/${id}/`,
     project_completed: `/workspaces/${id}/`,

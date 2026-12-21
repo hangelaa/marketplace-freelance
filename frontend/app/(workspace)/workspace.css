@@ -5,7 +5,7 @@
 .marketplace .pm-account-name bdi { max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .marketplace .pm-avatar { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border-radius: 50%; color: var(--primary); background: var(--avatar-surface); font-weight: 700; }
 .marketplace .pm-layout { max-width: 1480px; margin-inline: auto; padding: 32px 40px 64px; display: grid; grid-template-columns: 216px minmax(0, 1fr); gap: 40px; align-items: start; }
-.marketplace .pm-sidebar { position: sticky; top: 24px; }
+
 .marketplace .pm-sidebar-label { color: var(--muted-foreground); font-size: 11px; margin: 0 16px 16px; }
 .marketplace .pm-sidebar nav { display: flex; flex-direction: column; gap: 8px; }
 .marketplace .pm-nav-link { display: flex; align-items: center; gap: 12px; border-radius: 15px; padding: 14px 16px; min-height: 60px; color: var(--strong-muted); border: 1px solid transparent; font-weight: 600; font-size: 13px; }
@@ -145,16 +145,32 @@
 .marketplace .pm-review-list > li:first-child { padding-top: 0; }
 .marketplace .pm-rating { display: inline-flex; align-items: center; gap: 8px; color: var(--primary); white-space: nowrap; font-size: 13px; }
 .marketplace .pm-action-fields { padding: 0; border: 0; margin: 0; min-width: 0; }
-.marketplace .pm-message-list { display: flex; flex-direction: column; gap: 16px; max-height: 520px; overflow-y: auto; overscroll-behavior: contain; padding: 8px; }
-.marketplace .pm-message { align-self: flex-end; max-width: 85%; min-width: 140px; border: 1px solid var(--border); border-radius: 15px; padding: 12px 16px; background: var(--background); }
-.marketplace .pm-message--mine { align-self: flex-start; background: var(--secondary); border-color: var(--violet-border); }
-.marketplace .pm-message .pm-link { min-height: 32px; }
-.marketplace .pm-message .pm-text { margin-block: 8px; }
+.pm-chat-head, .pm-composer { display: flex; align-items: center; gap: 10px; padding: 12px 16px; }
+.pm-chat-head a { display: flex; align-items: center; gap: 10px; min-width: 0; font-weight: 600; }
+.pm-chat-head a:hover { color: var(--primary); }
+.pm-chat-head bdi { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.pm-chat-head .pm-live { flex: none; font-size: 11px; color: var(--muted-foreground); }
+.pm-chat-head button { margin-inline-start: auto; width: 44px; height: 44px; }
+.pm-message-list { display: flex; flex-direction: column; gap: 8px; height: clamp(270px, 52dvh, 580px); overflow-y: auto; padding: clamp(12px, 2vw, 24px); background: var(--background) var(--peyvand-pattern); border-block: 1px solid var(--border); }
+.pm-chat-row { display: flex; flex-direction: column; flex: none; }
+.pm-chat-row:first-child { margin-block-start: auto; }
+.pm-chat-date, .pm-chat-empty { align-self: center; color: var(--muted-foreground); background: var(--card); border-radius: 20px; padding: 6px 16px; font-size: 12px; margin-block: 10px 16px; }
+.pm-chat-empty { margin: auto; display: flex; align-items: center; gap: 8px; }
+.pm-message { align-self: flex-end; max-width: min(76%, 560px); border-radius: 18px 18px 18px 4px; background: var(--muted); padding: 9px 14px 6px; }
+.pm-message--mine { align-self: flex-start; background: #484ba8; color: white; border-radius: 18px 18px 4px 18px; }
+.pm-message p { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.8; font-size: 14px; text-align: start; }
+.pm-message footer { display: flex; gap: 5px; align-items: center; justify-content: flex-end; color: var(--muted-foreground); font-size: 11px; }
+.pm-message--mine footer { color: #e0e1ff; }
+.pm-composer { align-items: flex-end; }
+.marketplace .pm-composer textarea { flex: 1; field-sizing: content; min-height: 46px; max-height: 140px; resize: none; padding: 8px 16px; border-radius: 23px; }
+.pm-composer button { width: 46px; height: 46px; border-radius: 50%; background: var(--action); color: white; }
+.pm-composer button:enabled:hover { background: var(--primary); color: var(--primary-foreground); }
+.pm-composer button svg { transform: scaleX(-1); }
 .marketplace .pm-search-suggestions { margin-top: 24px; border-top: 1px solid var(--border); padding-top: 16px; }
 .marketplace .pm-search-suggestions summary { min-height: 44px; cursor: pointer; color: var(--primary); font-size: 13px; }
 .marketplace .pm-search-suggestions button.pm-tag { min-height: 44px; cursor: pointer; }
 .marketplace .pm-search-suggestions .pm-tags { column-gap: 16px; }
-@media (max-width: 600px) { .marketplace .pm-workspace-tabs > button { flex: 1 1 100%; } .marketplace .pm-message { max-width: 95%; } }
+@media (max-width: 600px) { .marketplace .pm-workspace-tabs > button { flex: 1 1 100%; } .pm-message { max-width: 90%; } .pm-chat-head, .pm-composer { padding: 8px; gap: 6px; } }
 .marketplace .pm-unavailable { max-width: 600px; padding: 40px; margin: 64px auto; }
 .marketplace .pm-unavailable h1 { font-size: 26px; font-weight: 800; }
 .marketplace .pm-unavailable p { color: var(--muted-foreground); margin-block: 16px 24px; }

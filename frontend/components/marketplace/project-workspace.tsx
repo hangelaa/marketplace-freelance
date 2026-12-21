@@ -1,14 +1,14 @@
 "use client";
 import Link from "next/link";
 import { useRef, useState, type FormEvent } from "react";
-import { CheckCheck, ExternalLink, MessagesSquare, RefreshCw } from "lucide-react";
+import { ExternalLink, MessagesSquare, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { marketplace, MarketplaceError, errorMessage } from "@/lib/api/marketplace";
 import { dateText, moneyText, numberText, pricingLabels } from "@/lib/marketplace";
 import type { ProjectReviews, ProjectWorkspace, Submission } from "@/types/marketplace";
 import { useMarketplaceRefresh, useResource, useUnsavedChanges } from "./hooks";
 import { ConfirmDialog, EmptyState, ErrorState, FieldError, LoadingState, PageHeading, StatusBadge } from "./primitives";
-import { ProjectConversation } from "./project-conversation";
+
 import { ReviewList } from "./reputation";
 
 const submissionLabels: Record<Submission["status"], string> = { "Pending Review": "در انتظار بررسی", Approved: "تأییدشده", "Revision Requested": "اصلاح درخواست شده" };
@@ -20,7 +20,7 @@ export function ProjectWorkspaceView({ projectId }: { projectId: number }) {
   const resource = useResource<ProjectWorkspace>(`projects/${projectId}/workspace/`);
   const workspace = resource.data;
   const reviews = useResource<ProjectReviews>(workspace?.status === "Completed" ? `projects/${projectId}/reviews/` : null);
-  const [tab, setTab] = useState<"deliveries" | "messages">("deliveries");
+
   const [description, setDescription] = useState("");
   const [url, setUrl] = useState("");
   const [note, setNote] = useState("");
@@ -74,9 +74,8 @@ export function ProjectWorkspaceView({ projectId }: { projectId: number }) {
     {notice && <p className="pm-feedback pm-feedback--success" role="status">{notice}</p>}
     {error && <p className="pm-feedback pm-feedback--error" role="alert">{error}{blocked && " پیش از ادامه، وضعیت را تازه‌سازی کن."}</p>}
     <section className="pm-panel"><div className="pm-panel-header"><h2>توافق همکاری</h2><Link className="pm-link" href={`/users/${party.id}/`}>پروفایل {party.name}</Link></div><div className="pm-panel-body"><dl className="pm-card-meta"><div><dt>{pricingLabels[workspace.agreement.pricing_type]}</dt><dd>{moneyText(workspace.agreement.amount)}</dd></div><div><dt>زمان تخمینی</dt><dd>{numberText(workspace.agreement.estimated_days)} روز</dd></div>{workspace.agreement.estimated_hours && <div><dt>ساعات تخمینی</dt><dd>{moneyText(workspace.agreement.estimated_hours)} ساعت</dd></div>}<div><dt>مهلت پروژه</dt><dd>{dateText(workspace.project.deadline)}</dd></div></dl></div></section>
-    <nav className="pm-workspace-tabs" aria-label="بخش‌های همکاری"><button type="button" className={`pm-button ${tab === "deliveries" ? "" : "pm-button--secondary"}`} aria-pressed={tab === "deliveries"} onClick={() => setTab("deliveries")}><CheckCheck aria-hidden="true" />تحویل و نتیجه</button><button type="button" className={`pm-button ${tab === "messages" ? "" : "pm-button--secondary"}`} aria-pressed={tab === "messages"} onClick={() => setTab("messages")}><MessagesSquare aria-hidden="true" />گفتگوی پروژه</button></nav>
-    <div hidden={tab !== "messages"}><ProjectConversation projectId={projectId} canSend={workspace.actions.includes("send_message")} active={tab === "messages"} /></div>
-    <div hidden={tab !== "deliveries"}><div className="pm-stack">
+    <div className="pm-actions"><Link className="pm-button" href={`/messages/?project=${projectId}`}><MessagesSquare aria-hidden="true" />گفتگوی پروژه</Link></div>
+    <div><div className="pm-stack">
       <section className="pm-panel"><div className="pm-panel-header"><div><h2>تاریخچه تحویل‌ها</h2><p className="pm-muted">همه نسخه‌ها و درخواست‌های اصلاح، به ترتیب تحویل</p></div></div>
         {!workspace.submissions.length ? <EmptyState title="هنوز کاری تحویل نشده" description="پس از تحویل نتیجه توسط فریلنسر، نسخه‌ها در این بخش نمایش داده می‌شوند." /> : <ol className="pm-deliveries">{workspace.submissions.map(item => <li key={item.id} className="pm-panel-body"><div className="pm-card-top"><h3 className="pm-section-title">نسخه {numberText(item.version)}</h3><span className="pm-tag">{submissionLabels[item.status]}</span></div><p className="pm-muted">تحویل در {dateText(item.submitted_at)}{item.reviewed_at && ` · بررسی در ${dateText(item.reviewed_at)}`}</p><p className="pm-text" dir="auto">{item.description}</p>{resultLink(item.result_url) && <a className="pm-link" href={resultLink(item.result_url)!} target="_blank" rel="noopener noreferrer">مشاهده نتیجه کار<ExternalLink size={16} aria-hidden="true" /></a>}{item.review_note && <div className="pm-readonly"><strong>توضیحات اصلاح</strong><p className="pm-text" dir="auto">{item.review_note}</p></div>}</li>)}</ol>}
       </section>

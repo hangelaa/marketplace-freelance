@@ -1,4 +1,7 @@
 .landing { background: var(--background) var(--peyvand-pattern); color: var(--foreground); }
+@media (prefers-reduced-motion: no-preference) {
+  .hero { animation: var(--page-arrival); }
+}
 .container { width: min(1200px, calc(100% - 80px)); margin-inline: auto; }
 .header { background: var(--card); border-bottom: 1px solid var(--border); }
 .navbar { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 24px; padding-block: 24px; }
@@ -7,8 +10,12 @@
 .navActions { display: flex; align-items: center; gap: 24px; }
 .landing .button { min-height: 48px; height: auto; padding: 12px 20px; border-radius: 999px; font-size: 13px; white-space: normal; text-align: center; color: var(--primary-foreground); background: var(--primary); box-shadow: var(--shadow-action); }
 .landing .outlineButton { color: var(--foreground); background: var(--card); box-shadow: var(--shadow-input); }
-.landing .button:hover { background: var(--primary-hover); }
-.landing .outlineButton:hover { background: var(--muted); }
+@media (hover: hover) and (pointer: fine) {
+  .landing .button:hover { background: var(--primary-hover); color: var(--primary-foreground); box-shadow: 0 4px 18px #9395ff38; }
+  .landing .outlineButton:hover { background: var(--muted); color: var(--foreground); }
+  .paths article:hover { border-color: var(--border-hover); }
+}
+.paths article:focus-within { border-color: var(--border-hover); }
 .navActions .button { min-height: 44px; padding-block: 10px; }
 .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: 40px; padding-block: 40px 64px; }
 .heroCopy { padding-block: 24px; }
@@ -57,9 +64,10 @@
 .categoryState p { max-width: 630px; margin: 0; color: var(--muted-foreground); font-size: 13px; line-height: 2; }
 .textLink { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; color: var(--primary); font-size: 13px; font-weight: 600; }
 .paths { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.paths article { transition: border-color 160ms ease; }
 .paths article { display: flex; flex-direction: column; align-items: flex-start; min-width: 0; padding: 40px; border: 1px solid var(--border); border-radius: 22px; scroll-margin-top: 24px; }
 .employerCard { background: var(--card); }
-.freelancerCard { background: var(--story-background); color: var(--story-foreground); border-color: var(--story-background) !important; }
+.paths .freelancerCard { background: var(--story-background); color: var(--story-foreground); border-color: var(--story-background); }
 .pathTop { display: flex; align-items: center; gap: 12px; font-size: 12px; font-weight: 600; color: var(--primary); }
 .freelancerCard .pathTop { color: var(--story-accent); }
 .freelancerCard .iconTile { color: var(--story-mint-foreground); background: var(--story-mint-surface); }

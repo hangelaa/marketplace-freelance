@@ -11,7 +11,27 @@
 
   .pm-layout { display: contents; }
   .pm-sidebar { grid-area: 1 / 1 / 3; align-self: start; padding: 20px 14px; }
-  .pm-sidebar-label { color: white; font-size: 17px; font-weight: 700; }
+  .pm-sidebar-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .pm-sidebar-label { margin: 0 12px; color: white; font-size: 17px; font-weight: 700; }
+  .pm-sidebar-head button { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 10px; cursor: pointer; }
+  .pm-sidebar-head button:is(:hover, :focus-visible) { background: #ffffff20; }
+  @media (prefers-reduced-motion: no-preference) {
+    transition: grid-template-columns 240ms cubic-bezier(.22, 1, .36, 1);
+    .pm-sidebar-head button svg { transition: transform 220ms ease; }
+    .pm-sidebar { min-width: 0; }
+    .pm-sidebar-label, .pm-nav-label { white-space: nowrap; overflow: hidden; }
+    .pm-sidebar-label, .pm-nav-label, .pm-sidebar-note { animation: content-arrive 160ms ease-out 70ms backwards; }
+    .pm-main > :not(script, style, link) { animation: var(--page-arrival); }
+  }
+  .pm-unread-badge { margin: 0; }
+  &[data-collapsed="true"] {
+    grid-template-columns: 72px minmax(0, 1fr);
+    .pm-sidebar-head button svg { transform: scaleX(-1); }
+    .pm-sidebar-label, .pm-sidebar-note { display: none; }
+    .pm-nav-link { position: relative; justify-content: center; width: 44px; min-height: 44px; padding: 0; }
+    .pm-nav-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .pm-unread-badge { position: absolute; top: 0; right: 0; font-size: 10px; min-width: 17px; min-height: 17px; padding-inline: 3px; }
+  }
   .pm-sidebar nav { gap: 2px; }
   .pm-nav-link { min-height: 42px; padding: 9px 14px; border-radius: 10px; font-size: 13px; }
   .pm-nav-link svg { width: 18px; height: 18px; }
@@ -41,17 +61,32 @@
   :is(input, select).pm-input { min-height: 44px; height: 44px; font-size: 14px; padding: 6px 12px; }
   .pm-input[type=search] { border-radius: 24px; }
   .pm-button { border-radius: 24px; min-height: 44px; padding: 8px 18px; }
-  .pm-button:not(.pm-button--secondary, .pm-button--danger):not(:hover) { background: var(--action); color: white; }
+  .pm-button:not(.pm-button--secondary, .pm-button--danger) { background: var(--action); color: white; }
   .pm-project-grid { gap: 16px; }
   .pm-project-card { gap: 12px; padding: 18px; }
-  .pm-project-card:is(:hover, :focus-within) { border-color: #7679d7; }
+  .pm-project-card, .pm-table tbody tr, .pm-home-list li, .pm-notification-list li {
+    transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+  }
+  .pm-project-card:focus-within { border-color: var(--border-hover); }
+  :is(.pm-table tbody tr, .pm-home-list li, .pm-notification-list li):focus-within { background-color: var(--muted); }
+
+  @media (hover: hover) and (pointer: fine) {
+    .pm-button:not(.pm-button--secondary, .pm-button--danger):not(:disabled):hover { background: #6365dc; box-shadow: 0 4px 16px #7779ff38; }
+    .pm-nav-link--active:hover { background: var(--primary-hover); color: var(--primary-foreground); }
+    .pm-sidebar-note a:hover, .pm-link:hover, .pm-project-card h2 a:hover, summary:hover { color: var(--primary-hover); }
+    .pm-project-card:hover { border-color: var(--border-hover); box-shadow: 0 6px 20px #08082040; }
+    .pm-input:enabled:not(:focus, [aria-invalid="true"]):hover, button.pm-tag:enabled:hover { border-color: var(--border-hover); }
+    :is(.pm-table tbody tr, .pm-home-list li, .pm-notification-list li):has(a, button:enabled):hover { background-color: var(--muted); }
+  }
 }
 
 @media (max-width: 1050px) {
   .marketplace:has(.pm-layout) {
     display: block; padding: 12px;
     .pm-topbar { border-radius: 18px 18px 0 0; }
-    .pm-sidebar { position: static; background: var(--background); padding: 10px; }
+    .pm-sidebar { position: static; background: var(--background); padding: 10px; display: flex; align-items: center; gap: 6px; }
+    .pm-sidebar-head { margin: 0; }
+    #workspace-links { min-width: 0; flex: 1; }
     .pm-sidebar nav { flex-direction: row; overflow-x: auto; }
     .pm-nav-link { flex: none; }
     .pm-sidebar-label, .pm-sidebar-note { display: none; }

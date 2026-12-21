@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { redirect, usePathname } from "next/navigation";
-import { BriefcaseBusiness, Bell, Compass, FileCheck2, ArrowUpLeft, House, MessagesSquare, UserRound } from "lucide-react";
+import { BriefcaseBusiness, Bell, Compass, FileCheck2, ArrowUpLeft, House, Layers, MessagesSquare, PanelRightClose, UserRound } from "lucide-react";
 import { createContext, useEffect, useState } from "react";
 import { marketplace } from "@/lib/api/marketplace";
 import type { NotificationList, UnreadMessages } from "@/types/marketplace";
@@ -18,7 +18,8 @@ const links = [
   { href: "/my/projects/", label: "پروژه‌های من", detail: "مدیریت و دریافت پیشنهاد", icon: BriefcaseBusiness },
   { href: "/projects/", label: "کشف پروژه‌ها", detail: "فرصت‌های تازه برای همکاری", icon: Compass },
   { href: "/my/proposals/", label: "پیشنهادهای من", detail: "پیگیری مسیر همکاری", icon: FileCheck2 },
-  { href: "/workspaces/", label: "همکاری‌های من", detail: "گفتگو، تحویل و نتیجه", icon: MessagesSquare },
+  { href: "/workspaces/", label: "همکاری‌های من", detail: "تحویل و نتیجه", icon: Layers },
+  { href: "/messages/", label: "پیام‌ها", detail: "گفتگوهای پروژه‌ها", icon: MessagesSquare },
   { href: "/notifications/", label: "اعلان‌ها", detail: "رویدادهای تازه همکاری", icon: Bell },
   { href: "/profile/", label: "پروفایل من", detail: "مهارت‌ها و سابقه همکاری", icon: UserRound },
 ];
@@ -63,18 +64,29 @@ function Navigation({ admin, unread, unreadNotifications }: { admin?: boolean; u
   const pathname = usePathname();
   return <nav aria-label="فضای کار پیوند">{links.filter(link => !admin || link.href === "/home/" || link.href === "/projects/").map(({ href, label, detail, icon: Icon }) => {
         const active = pathname.startsWith(href);
-        return <Link key={href} href={href} className={`pm-nav-link${active ? " pm-nav-link--active" : ""}`} aria-current={active ? "page" : undefined}><Icon size={32} aria-hidden="true" /><span>{label}<small>{detail}</small>{href === "/workspaces/" && unread != null && unread > 0 && <span className="pm-unread-badge" aria-label={`${numberText(unread)} پیام خوانده‌نشده`}>{numberText(unread)}</span>}{href === "/notifications/" && unreadNotifications != null && unreadNotifications > 0 && <span className="pm-unread-badge" aria-label={`${numberText(unreadNotifications)} اعلان خوانده‌نشده`}>{numberText(unreadNotifications)}</span>}</span></Link>;
+        return <Link key={href} href={href} title={label} className={`pm-nav-link${active ? " pm-nav-link--active" : ""}`} aria-current={active ? "page" : undefined}><Icon size={32} aria-hidden="true" /><span className="pm-nav-label">{label}<small>{detail}</small></span>{href === "/messages/" && unread != null && unread > 0 && <span className="pm-unread-badge" aria-label={`${numberText(unread)} پیام خوانده‌نشده`}>{numberText(unread)}</span>}{href === "/notifications/" && unreadNotifications != null && unreadNotifications > 0 && <span className="pm-unread-badge" aria-label={`${numberText(unreadNotifications)} اعلان خوانده‌نشده`}>{numberText(unreadNotifications)}</span>}</Link>;
       })}</nav>;
 }
 
 export function WorkspaceShell({ name, admin, children }: { name: string; admin: boolean; children: ReactNode }) {
   const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const toggleLabel = collapsed ? "باز کردن منو" : "جمع کردن منو";
   if (admin && !/^\/(home|projects(?:\/\d+)?|users\/\d+)\/?$/.test(pathname)) redirect("/home/");
-  return <div className="marketplace">
+  return <div className="marketplace" data-collapsed={collapsed}>
     <SessionGuard />
     <header className="pm-topbar"><Brand /><div className="pm-account"><span className="pm-account-name"><span className="pm-avatar" aria-hidden="true">{Array.from(name.trim())[0] || "پ"}</span><bdi>{name}</bdi></span><LogoutButton /></div></header>
     <div className="pm-layout">
-      <aside className="pm-sidebar"><p className="pm-sidebar-label">فضای همکاری</p>{admin ? <Navigation admin /> : <MemberNavigation />}{!admin && <div className="pm-sidebar-note"><span className="pm-eyebrow">از ایده تا همکاری</span><p>یک حساب، دو مسیر.<br />پروژه بسپار یا پیشنهاد بده.</p><Link href="/">صفحه اصلی<ArrowUpLeft size={16} aria-hidden="true" /></Link></div>}</aside>
+      <aside className="pm-sidebar">
+        <div className="pm-sidebar-head">
+          <p className="pm-sidebar-label">فضای همکاری</p>
+          <button type="button" aria-label={toggleLabel} title={toggleLabel} aria-expanded={!collapsed} aria-controls="workspace-links" onClick={() => setCollapsed(value => !value)}>
+            <PanelRightClose size={20} aria-hidden="true" />
+          </button>
+        </div>
+        <div id="workspace-links">{admin ? <Navigation admin /> : <MemberNavigation />}</div>
+        {!admin && <div className="pm-sidebar-note"><span className="pm-eyebrow">از ایده تا همکاری</span><p>یک حساب، دو مسیر.<br />پروژه بسپار یا پیشنهاد بده.</p><Link href="/">صفحه اصلی<ArrowUpLeft size={16} aria-hidden="true" /></Link></div>}
+      </aside>
       <main id="main-content" tabIndex={-1} className="pm-main"><AdminContext.Provider value={admin}>{children}</AdminContext.Provider></main>
     </div>
     <footer className="pm-footer">پیوند؛ کار خوب، با یک پیوند شروع می‌شود.</footer>

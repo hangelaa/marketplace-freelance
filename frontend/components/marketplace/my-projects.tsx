@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { marketplace, errorMessage } from "@/lib/api/marketplace";
 import { dateText, moneyText, numberText, pricingLabels, projectStatuses } from "@/lib/marketplace";
 import type { OwnedProject, Project, Results } from "@/types/marketplace";
-import { useResource } from "./hooks";
+import { useMarketplaceRefresh, useResource } from "./hooks";
 import { ConfirmDialog, EmptyState, ErrorState, LoadingState, PageHeading, StatusBadge } from "./primitives";
 
 export function MyProjects() {
@@ -15,6 +15,7 @@ export function MyProjects() {
   const [page, setPage] = useState(1);
   const [publishing, setPublishing] = useState<OwnedProject | null>(null);
   const [pending, setPending] = useState(false); const busy = useRef(false);
+  useMarketplaceRefresh("projects", () => { if (!busy.current) void resource.reload(); });
   const [actionError, setActionError] = useState(""); const [success, setSuccess] = useState("");
   const all = resource.data?.results;
   const filtered = useMemo(() => {

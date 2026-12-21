@@ -1,13 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { Fragment, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
+import { AdminContext } from "./workspace-shell";
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { marketplace, MarketplaceError, errorMessage } from "@/lib/api/marketplace";
 import { dateText, moneyText, numberText, pricingLabels, validAmount } from "@/lib/marketplace";
 import type { ProjectDetail, ProposalPayload, ReceivedProposal, Results } from "@/types/marketplace";
-import { useResource, useUnsavedChanges } from "./hooks";
+import { useMarketplaceRefresh, useResource, useUnsavedChanges } from "./hooks";
 import { ConfirmDialog, EmptyState, ErrorState, FieldError, LoadingState, PageHeading, StatusBadge } from "./primitives";
 import styles from "./project-detail.module.css";
 import { CancelProject } from "./cancel-project";
@@ -21,7 +22,10 @@ export function ProjectDetailView({ projectId }: { projectId: number }) {
 
 function ProjectDetailContent({ projectId }: { projectId: number }) {
   const detail = useResource<ProjectDetail>(Number.isSafeInteger(projectId) && projectId > 0 ? `projects/${projectId}/` : null);
-  const project = detail.data;
+  const admin = useContext(AdminContext);
+  const project = admin && detail.data
+    ? { ...detail.data, is_owner: false, my_proposal: null, can_submit_proposal: false }
+    : detail.data;
   const received = useResource<Results<ReceivedProposal>>(project?.is_owner ? `projects/${projectId}/proposals/` : null);
   const [sort, setSort] = useState<Sort>("newest");
   const [expanded, setExpanded] = useState<number | null>(null);
@@ -49,6 +53,7 @@ function ProjectDetailContent({ projectId }: { projectId: number }) {
   }, [project?.is_owner, received.loading]);
   const dirty = !!(amount || days || hours || letter) && !project?.my_proposal;
   useUnsavedChanges(dirty);
+  useMarketplaceRefresh("project", () => { if (!busy.current) void refreshAll(); }, projectId, !admin);
 
   const proposals = useMemo(() => [...(received.data?.results ?? [])].sort((a, b) => {
     if (sort === "amount") return Number(a.amount) - Number(b.amount) || b.id - a.id;
@@ -167,7 +172,7 @@ function ProjectDetailContent({ projectId }: { projectId: number }) {
     {!project.is_owner && project.my_proposal && <section className="pm-panel"><div className="pm-panel-body"><div className="pm-actions"><h2 className="pm-section-title">پیشنهاد شما</h2><StatusBadge status={project.my_proposal.status} /></div><p className="pm-muted">برای این پروژه قبلاً پیشنهاد ثبت کرده‌اید. حتی پس از انصراف، ارسال دوباره امکان‌پذیر نیست.</p><Link className={styles.textLink} href="/my/proposals/">مشاهده در پیشنهادهای من</Link></div></section>}
     {!project.is_owner && !project.my_proposal && project.can_submit_proposal && <section className="pm-panel" aria-labelledby="submit-proposal-title"><div className="pm-panel-header"><div><h2 id="submit-proposal-title">ارسال پیشنهاد</h2><p className="pm-muted">راهکار، مبلغ و زمان پیشنهادی خود را مشخص کنید. پیش از ارسال، اطلاعات را مرور می‌کنید.</p></div></div><form className="pm-panel-body" onSubmit={reviewProposal} noValidate><fieldset disabled={unavailable || !!action} className={styles.fieldset}><div className="pm-grid"><div className="pm-field"><label htmlFor="proposal-amount">{project.pricing_type === "Hourly" ? "نرخ پیشنهادی در ساعت" : "مبلغ کل پیشنهادی"} *</label><Input id="proposal-amount" name="amount" className="pm-input" dir="ltr" inputMode="decimal" value={amount} onChange={event => setAmount(event.target.value)} required aria-invalid={!!fields.amount} aria-describedby="proposal-amount-error" /><FieldError id="proposal-amount-error">{fields.amount}</FieldError></div><div className="pm-field"><label htmlFor="proposal-days">زمان تخمینی تحویل (روز) *</label><Input id="proposal-days" name="estimated_days" className="pm-input" dir="ltr" inputMode="numeric" type="number" min={1} max={100000} step={1} value={days} onChange={event => setDays(event.target.value)} required aria-invalid={!!fields.estimated_days} aria-describedby="proposal-days-error" /><FieldError id="proposal-days-error">{fields.estimated_days}</FieldError></div>{project.pricing_type === "Hourly" && <div className="pm-field"><label htmlFor="proposal-hours">ساعات تخمینی (اختیاری)</label><Input id="proposal-hours" name="estimated_hours" className="pm-input" dir="ltr" inputMode="decimal" value={hours} onChange={event => setHours(event.target.value)} aria-invalid={!!fields.estimated_hours} aria-describedby="proposal-hours-error" /><FieldError id="proposal-hours-error">{fields.estimated_hours}</FieldError></div>}</div><div className={`pm-field ${styles.letter}`}><label htmlFor="proposal-letter">متن پیشنهاد *</label><textarea id="proposal-letter" name="cover_letter" className="pm-input" rows={7} dir="auto" required maxLength={10000} value={letter} onChange={event => setLetter(event.target.value)} aria-invalid={!!fields.cover_letter} aria-describedby="proposal-letter-hint proposal-letter-error" /><p id="proposal-letter-hint" className="pm-field-hint">{numberText(letter.length)} از ۱۰٬۰۰۰ کاراکتر؛ این پروژه تنها یک پیشنهاد از شما می‌پذیرد.</p><FieldError id="proposal-letter-error">{fields.cover_letter}</FieldError></div><div className="pm-actions"><Button type="submit" className="pm-button">مرور و تأیید پیشنهاد</Button></div></fieldset></form></section>}
     {project.is_owner && <p className="pm-muted">نمی‌توانید برای پروژه خودتان پیشنهاد ثبت کنید.</p>}
-    {!project.is_owner && !project.my_proposal && !project.can_submit_proposal && <EmptyState title="ارسال پیشنهاد در دسترس نیست" description={project.status !== "Open" ? "این پروژه در وضعیت باز برای دریافت پیشنهاد نیست." : "این حساب اجازه ارسال پیشنهاد ندارد. فقط حساب‌های عادی واجد شرایط می‌توانند پیشنهاد ثبت کنند."} />}
+    {!admin && !project.is_owner && !project.my_proposal && !project.can_submit_proposal && <EmptyState title="ارسال پیشنهاد در دسترس نیست" description={project.status !== "Open" ? "این پروژه در وضعیت باز برای دریافت پیشنهاد نیست." : "این حساب اجازه ارسال پیشنهاد ندارد. فقط حساب‌های عادی واجد شرایط می‌توانند پیشنهاد ثبت کنند."} />}
 
     <ConfirmDialog open={!!action} title={action?.kind === "publish" ? "انتشار پروژه" : action?.kind === "submit" ? "مرور پیشنهاد شما" : action?.kind === "accept" ? "پذیرش پیشنهاد" : "رد پیشنهاد"} description={action?.kind === "publish" ? "پروژه از پیش‌نویس به وضعیت باز می‌رود و کاربران می‌توانند برای آن پیشنهاد بفرستند." : action?.kind === "submit" ? "پس از ارسال، پیشنهاد در انتظار بررسی خواهد بود. برای هر پروژه فقط یک پیشنهاد می‌توانید ثبت کنید؛ حتی در صورت انصراف امکان ارسال مجدد ندارید." : action?.kind === "accept" ? "این عملیات در یک تراکنش انجام می‌شود: پیشنهاد انتخابی پذیرفته می‌شود، پروژه به «در حال انجام» می‌رود و تمام پیشنهادهای دیگر که در انتظار بررسی هستند رد می‌شوند." : "این پیشنهاد رد می‌شود و دیگر قابل پذیرش نیست. وضعیت پروژه و سایر پیشنهادها تغییر نمی‌کند."} confirmLabel={applied || blocked || forbidden ? "تازه‌سازی وضعیت" : action?.kind === "publish" ? "تأیید انتشار" : action?.kind === "submit" ? "ارسال پیشنهاد" : action?.kind === "accept" ? "تأیید پذیرش" : "تأیید رد پیشنهاد"} onConfirm={() => void confirm()} onClose={() => { if (!busy.current) setAction(null); }} pending={pending} danger={action?.kind === "reject"} error={modalError}>
       {action?.kind === "submit" && <div className={styles.review}><dl className={styles.profile}><div><dt>{pricingLabels[project.pricing_type]}</dt><dd>{moneyText(action.payload.amount)}</dd></div><div><dt>زمان تحویل</dt><dd>{numberText(action.payload.estimated_days)} روز</dd></div>{project.pricing_type === "Hourly" && <div><dt>ساعات تخمینی</dt><dd>{action.payload.estimated_hours ? moneyText(action.payload.estimated_hours) : "تعیین نشده"}</dd></div>}</dl><h3>متن پیشنهاد</h3><p className="pm-text" dir="auto">{action.payload.cover_letter}</p></div>}

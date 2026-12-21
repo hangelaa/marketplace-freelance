@@ -47,7 +47,7 @@ export function RegisterForm({
   async function submit(values: RegisterValues) {
     setError("");
     try {
-      await registerAccount(values);
+      await registerAccount(values, role ?? undefined);
       if (role) rememberDashboard(values.email, role);
       window.location.replace(registrationDestination());
     } catch (reason) {

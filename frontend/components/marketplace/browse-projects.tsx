@@ -1,7 +1,9 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
+import { AdminContext } from "./workspace-shell";
+import { useContext, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
-import { ArrowLeft, RefreshCw, Search } from "lucide-react";
+import { ArrowLeft, Info, Plus, RefreshCw, Search } from "lucide-react";
+
 import { Button } from "@/components/ui/button";
 import { dateText, moneyText, numberText, pricingLabels } from "@/lib/marketplace";
 import type { CatalogItem, ProjectPage, Results, SearchSuggestions } from "@/types/marketplace";
@@ -10,6 +12,7 @@ import { EmptyState, ErrorState, LoadingState, PageHeading, StatusBadge } from "
 
 const emptyFilters = { search: "", category: "", skill: "", pricing_type: "", min_budget: "", max_budget: "", sort: "newest", page: 1 };
 export function BrowseProjects() {
+  const admin = useContext(AdminContext);
   const [search, setSearch] = useState(""); const [category, setCategory] = useState("");
   const [filters, setFilters] = useState(emptyFilters);
   const [query, setQuery] = useState(emptyFilters);
@@ -30,9 +33,20 @@ export function BrowseProjects() {
   const filtered = !!(query.search || query.category || query.skill || query.pricing_type || query.min_budget || query.max_budget || query.sort !== "newest");
   const data = resource.data;
   const maxPage = data ? Math.max(1, Math.ceil(data.total / data.page_size)) : 1;
-  return <div className="pm-page">
-    <PageHeading eyebrow="مسیر فریلنسر" title="کشف پروژه‌ها" description="پروژه‌های باز را بررسی کن و برای کاری که با مهارتت هم‌مسیر است، پیشنهاد بده." action={<Link className="pm-link" href="/my/proposals/">پیشنهادهای من<ArrowLeft size={17} aria-hidden="true" /></Link>} />
-    <section className="pm-panel" aria-labelledby="discover-filters"><div className="pm-panel-header"><div><h2 id="discover-filters">فرصت مناسب را پیدا کن</h2><p className="pm-muted">جستجوی زنده در پروژه‌های باز؛ فیلترها با دکمه جستجو اعمال می‌شوند.</p></div><Button type="button" variant="outline" className="pm-button pm-button--secondary" disabled={resource.loading} onClick={() => void resource.reload()}><RefreshCw className={resource.loading ? "animate-spin" : ""} aria-hidden="true" />تازه‌سازی</Button></div>
+  return <div className="pm-page discover">
+    <PageHeading eyebrow="بازار پیوند" title="کشف پروژه‌ها" />
+    <div className="discover-note"><Info size={17} aria-hidden="true" />
+      <span>برای پیدا کردن پروژه، عنوان یا توضیحات را جستجو کن. برای اعمال فیلترها «جستجوی پروژه» را بزن.</span>
+      {!admin && <Link className="pm-link" href="/my/proposals/">پیشنهادهای من<ArrowLeft size={16} aria-hidden="true" /></Link>}
+    </div>
+    <section className="pm-panel" aria-labelledby="discover-filters">
+      <div className="pm-panel-header">
+        <h2 id="discover-filters">پروژه‌های باز</h2>
+        <div className="pm-actions">
+          <Button type="button" variant="ghost" title="تازه‌سازی" aria-label="تازه‌سازی" disabled={resource.loading} onClick={() => void resource.reload()}><RefreshCw className={resource.loading ? "animate-spin" : ""} aria-hidden="true" /></Button>
+          {!admin && <Link className="pm-button" href="/my/projects/new/"><Plus aria-hidden="true" />پروژه جدید</Link>}
+        </div>
+      </div>
       <div className="pm-panel-body"><form onSubmit={apply} className="pm-filters">
         <div className="pm-field"><label htmlFor="discover-search">عنوان یا توضیحات پروژه</label><input type="search" id="discover-search" className="pm-input" value={search} onChange={event => setSearch(event.target.value)} placeholder="دنبال چه پروژه‌ای هستی؟" maxLength={200} /></div>
         <div className="pm-field"><label htmlFor="discover-category">دسته‌بندی</label><select id="discover-category" className="pm-input" value={category} onChange={event => setCategory(event.target.value)} disabled={categories.loading || !!categories.error}><option value="">همه دسته‌بندی‌ها</option>{categories.data?.results.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}</select></div>
@@ -46,8 +60,7 @@ export function BrowseProjects() {
       </form>{categories.error && <p className="pm-muted" role="status">دسته‌بندی‌ها دریافت نشدند؛ جستجوی متنی همچنان فعال است. <button type="button" className="text-link" onClick={() => void categories.reload()}>دریافت دوباره دسته‌بندی‌ها</button></p>}{skills.error && <p className="pm-muted" role="status">مهارت‌ها دریافت نشدند. <button type="button" className="text-link" onClick={() => void skills.reload()}>تلاش دوباره</button></p>}
       {suggestions.data && search.trim() === query.search && <details className="pm-search-suggestions" open><summary>پیشنهادهای جستجو</summary><div className="pm-stack"><div><p className="pm-muted">پروژه‌ها</p><div className="pm-tags">{suggestions.data.projects.map(item => <Link className="pm-link" key={item.id} href={`/projects/${item.id}/`}>{item.title}</Link>)}</div></div><div><p className="pm-muted">مهارت‌ها و دسته‌بندی‌ها</p><div className="pm-tags">{suggestions.data.skills.map(item => <button type="button" key={`skill-${item.id}`} className="pm-tag" onClick={() => { setFilters({ ...filters, skill: String(item.id) }); setQuery({ ...filters, category, skill: String(item.id), search: "", page: 1 }); setSearch(""); }}>{item.name} · مهارت</button>)}{suggestions.data.categories.map(item => <button type="button" key={`category-${item.id}`} className="pm-tag" onClick={() => { setCategory(String(item.id)); setQuery({ ...filters, category: String(item.id), search: "", page: 1 }); setSearch(""); }}>{item.name} · دسته‌بندی</button>)}</div></div>{!suggestions.data.projects.length && !suggestions.data.skills.length && !suggestions.data.categories.length && <p className="pm-muted">پیشنهادی پیدا نشد.</p>}</div></details>}
       </div>
-    </section>
-    <section aria-label="نتایج پروژه‌های باز" className="pm-page" aria-busy={resource.loading}>
+    <section aria-label="نتایج پروژه‌های باز" className="pm-page discover-results" aria-busy={resource.loading}>
       {resource.loading ? <LoadingState label="در حال جستجوی پروژه‌ها…" /> : resource.error ? <ErrorState error={resource.error} retry={() => void resource.reload()} /> : data && <>
         <p className="pm-muted" role="status">{numberText(data.total)} پروژه باز{query.search ? ` برای «${query.search}»` : ""} · صفحه {numberText(data.page)} از {numberText(maxPage)}</p>
         {data.results.length === 0 ? <div className="pm-panel"><EmptyState title={filtered ? "پروژه‌ای با این جستجو پیدا نشد" : "هنوز پروژه بازی در دسترس نیست"} description={filtered ? "عبارت یا فیلترها را تغییر بده تا فرصت‌های بیشتری ببینی." : "بعداً دوباره سر بزن؛ پروژه‌های منتشرشده اینجا نمایش داده می‌شوند."} action={filtered ? <Button className="pm-button pm-button--secondary" variant="outline" onClick={clear}>نمایش همه پروژه‌ها</Button> : undefined} /></div> : <div className="pm-project-grid">{data.results.map(project => <article className="pm-panel pm-project-card" key={project.id}>
@@ -62,6 +75,7 @@ export function BrowseProjects() {
         {data.total > 0 && <nav className="pm-pagination pm-panel" aria-label="صفحه‌بندی پروژه‌ها"><p>هر صفحه حداکثر {numberText(data.page_size)} پروژه</p><div className="pm-actions"><Button variant="outline" className="pm-button pm-button--secondary" disabled={data.page <= 1} onClick={() => { setQuery({ ...query, page: data.page - 1 }); document.getElementById("main-content")?.focus(); }}>قبلی</Button><Button variant="outline" className="pm-button pm-button--secondary" disabled={data.page >= maxPage} onClick={() => { setQuery({ ...query, page: data.page + 1 }); document.getElementById("main-content")?.focus(); }}>بعدی</Button></div></nav>}
       </>}
     </section>
-    <p className="pm-muted">مبلغ‌ها مطابق API نمایش داده می‌شوند؛ واحد پول در قرارداد فعلی مشخص نشده است.</p>
+    </section>
+    <p className="pm-muted">واحد پول برای مبلغ پروژه‌ها مشخص نشده است.</p>
   </div>;
 }

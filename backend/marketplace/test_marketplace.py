@@ -19,7 +19,8 @@ class FastPBKDF2Hasher(PBKDF2PasswordHasher):
 DDL = [
     """CREATE TABLE dbo.Users (UserID INTEGER PRIMARY KEY AUTOINCREMENT, FirstName TEXT NOT NULL, LastName TEXT NOT NULL,
        Email TEXT NOT NULL UNIQUE, Mobile TEXT, PasswordHash TEXT NOT NULL, AccountStatus TEXT NOT NULL DEFAULT 'Active',
-       UserType TEXT NOT NULL DEFAULT 'Regular', CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UpdatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
+       UserType TEXT NOT NULL DEFAULT 'Regular',
+       DashboardPreference TEXT NULL CONSTRAINT CK_Users_DashboardPreference CHECK (DashboardPreference IN ('employer', 'freelancer')), CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP, UpdatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""",
     """CREATE TABLE dbo.UserProfiles (ProfileID INTEGER PRIMARY KEY AUTOINCREMENT, UserID INTEGER NOT NULL UNIQUE,
        ProfessionalTitle TEXT, Bio TEXT, Location TEXT)""",
     "CREATE TABLE dbo.AdminAccounts (UserID INTEGER PRIMARY KEY, GrantedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)",
@@ -450,6 +451,45 @@ class ProfileTests(MarketplaceTestCase):
 
 # ============================================================ داده‌ی نمونه‌ی توسعه
 class SeedTests(MarketplaceTestCase):
+    def test_seed_recovers_trigger_generated_id_and_password(self):
+        from django.contrib.auth.hashers import check_password
+        from marketplace import seed_dev
+
+        # Simulate the legacy trigger replacing both the supplied hash and insert identity.
+        self.sql("""CREATE TRIGGER dbo.legacy_users AFTER INSERT ON Users BEGIN
+                    UPDATE Users SET UserID = NEW.UserID + 100, PasswordHash = 'legacy'
+                    WHERE UserID = NEW.UserID; END""")
+        admin = seed_dev.DEMO_USERS[-1]
+        user_id = seed_dev._ensure_user(*admin)
+        row = seed_dev.fetch_one("SELECT UserID, PasswordHash FROM dbo.Users WHERE Email = %s", [admin[0]])
+        assert row is not None
+        self.assertEqual(user_id, row["UserID"])
+        self.assertTrue(check_password(seed_dev.DEMO_PASSWORD, row["PasswordHash"]))
+        self.assertEqual(self.scalar("SELECT UserID FROM dbo.AdminAccounts"), user_id)
+        self.assertEqual(seed_dev._ensure_user(*admin), user_id)
+        self.assertEqual(self.scalar("SELECT PasswordHash FROM dbo.Users WHERE UserID = %s", [user_id]), row["PasswordHash"])
+
+    def test_seed_rolls_back_if_password_update_is_ignored(self):
+        from marketplace import seed_dev
+
+        self.sql("""CREATE TRIGGER dbo.ignore_password BEFORE UPDATE OF PasswordHash ON Users
+                    BEGIN SELECT RAISE(IGNORE); END""")
+        user = seed_dev.DEMO_USERS[0]
+        with self.assertRaises(RuntimeError):
+            seed_dev._ensure_user(*user)
+        self.assertEqual(self.scalar("SELECT COUNT(*) FROM dbo.Users WHERE Email = %s", [user[0]]), 0)
+
+    def test_seed_rolls_back_prior_users_if_admin_creation_fails(self):
+        from django.db import IntegrityError
+        from marketplace import seed_dev
+
+        self.sql("""CREATE TRIGGER dbo.reject_admin BEFORE INSERT ON AdminAccounts
+                    BEGIN SELECT RAISE(ABORT, 'admin rejected'); END""")
+        before = self.scalar("SELECT COUNT(*) FROM dbo.Users")
+        with self.assertRaisesRegex(IntegrityError, "admin rejected"):
+            seed_dev.run()
+        self.assertEqual(self.scalar("SELECT COUNT(*) FROM dbo.Users"), before)
+
     def test_seed_is_idempotent_and_accounts_can_login(self):
         from marketplace import seed_dev
 

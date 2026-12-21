@@ -5,11 +5,12 @@ import { ArrowLeft, MessagesSquare, RefreshCw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { moneyText, numberText, pricingLabels, projectStatuses } from "@/lib/marketplace";
 import type { Results, WorkspaceSummary } from "@/types/marketplace";
-import { useResource } from "./hooks";
+import { useMarketplaceRefresh, useResource } from "./hooks";
 import { EmptyState, ErrorState, LoadingState, PageHeading, StatusBadge } from "./primitives";
 
 export function MyWorkspaces() {
   const resource = useResource<Results<WorkspaceSummary>>("my/workspaces/");
+  useMarketplaceRefresh("workspaces", resource.reload);
   const [status, setStatus] = useState("");
   const [search, setSearch] = useState("");
   const rows = resource.data?.results.filter(item => (!status || item.status === status) && `${item.title} ${item.other_party}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase()));

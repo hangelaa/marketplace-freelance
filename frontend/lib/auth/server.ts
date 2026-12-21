@@ -1,4 +1,5 @@
 import "server-only";
+import { parseOnboardingRole } from "./onboarding";
 import { cookies } from "next/headers";
 import { djangoOrigin } from "./proxy";
 import type { SessionResult } from "@/types/auth";
@@ -13,6 +14,9 @@ export async function getSession(): Promise<SessionResult> {
     if (!response.ok) return { status: "unavailable" };
     const user: unknown = await response.json();
     if (!user || typeof user !== "object" || !("email" in user) || !("name" in user) || typeof user.email !== "string" || typeof user.name !== "string") return { status: "unavailable" };
-    return { status: "authenticated", user: { email: user.email, name: user.name } };
+    const dashboardPreference = parseOnboardingRole("dashboardPreference" in user ? user.dashboardPreference : null);
+    const userType = "userType" in user ? user.userType : undefined;
+    if (userType !== undefined && userType !== "Admin" && userType !== "Regular") return { status: "unavailable" };
+    return { status: "authenticated", user: { email: user.email, name: user.name, userType, dashboardPreference } };
   } catch { return { status: "unavailable" }; }
 }

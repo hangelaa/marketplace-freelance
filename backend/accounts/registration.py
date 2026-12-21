@@ -13,7 +13,7 @@ from django.views.decorators.http import require_POST
 
 from .auth import _user_from_row
 
-from .views import _payload  # همان تابع خواندن JSON که ورود هم استفاده می‌کند
+from .views import DASHBOARD_PREFERENCES, _payload  # همان تابع خواندن JSON که ورود هم استفاده می‌کند
 
 EMAIL_PATTERN_ERROR = "ایمیل نامعتبر است."
 
@@ -22,7 +22,7 @@ def _fetch_user_by_email(email):
     """کاربر را با ایمیل از dbo.Users می‌خواند (یا None)."""
     with connection.cursor() as cursor:
         cursor.execute(
-            "SELECT UserID, Email, FirstName, LastName, PasswordHash, AccountStatus "
+            "SELECT UserID, Email, FirstName, LastName, PasswordHash, AccountStatus, DashboardPreference, UserType "
             "FROM dbo.Users WHERE Email = %s",
             [email],
         )
@@ -59,6 +59,8 @@ def api_register(request):
     if data is None:
         return JsonResponse({"error": "درخواست نامعتبر است."}, status=400)
 
+    if "dashboardPreference" in data and data["dashboardPreference"] not in DASHBOARD_PREFERENCES:
+        return JsonResponse({"error": "انتخاب داشبورد نامعتبر است."}, status=400)
     full_name = data.get("fullName")
     password = data.get("password")
     email = _clean_email(data.get("email"))
@@ -94,8 +96,8 @@ def api_register(request):
                     [first_name, last_name, email, password],
                 )
                 cursor.execute(
-                    "UPDATE dbo.Users SET PasswordHash = %s WHERE Email = %s",
-                    [encoded_password, email],
+                    "UPDATE dbo.Users SET PasswordHash = %s, DashboardPreference = %s WHERE Email = %s",
+                    [encoded_password, data.get("dashboardPreference"), email],
                 )
                 if cursor.rowcount != 1:
                     raise RuntimeError("New user password hash could not be finalized.")

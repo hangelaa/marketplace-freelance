@@ -23,6 +23,7 @@ CREATE TABLE dbo.Users (
     PasswordHash TEXT NOT NULL,
     AccountStatus TEXT NOT NULL DEFAULT 'Active',
     UserType TEXT NOT NULL DEFAULT 'Regular',
+       DashboardPreference TEXT NULL CONSTRAINT CK_Users_DashboardPreference CHECK (DashboardPreference IN ('employer', 'freelancer')),
     CreatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UpdatedAt TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 )
@@ -79,6 +80,41 @@ class RegistrationFlowTests(TestCase):
         self.assertTrue(pwd_hash.startswith("pbkdf2_sha256$"))   # هش امن
         self.assertNotIn(STRONG, pwd_hash)                        # متن ساده نیست
         self.assertEqual((status, user_type), ("Active", "Regular"))
+
+    def test_dashboard_survives_login_without_changing_user_type(self):
+        self.assertEqual(self.register(dashboardPreference="employer").status_code, 201)
+        self.assertEqual(self.login().status_code, 200)
+        self.assertEqual(self.client.get(reverse("api-me")).json().get("dashboardPreference"), "employer")
+        self.assertEqual(self.stored_row()[-1], "Regular")
+
+    def test_dashboard_rejects_privilege_as_registration_preference(self):
+        self.assertEqual(self.register(dashboardPreference="Admin").status_code, 400)
+        self.assertIsNone(self.stored_row())
+
+    def test_session_reports_database_user_type(self):
+        self.register()
+        self.assertEqual(self.login().status_code, 200)
+        self.assertEqual(self.client.get(reverse("api-me")).json().get("userType"), "Regular")
+        with connection.cursor() as cursor:
+            cursor.execute("UPDATE dbo.Users SET UserType = 'Admin' WHERE Email = %s", ["hana@example.test"])
+        self.assertEqual(self.client.get(reverse("api-me")).json().get("userType"), "Admin")
+
+    def test_dashboard_switch_is_session_scoped_and_persistent(self):
+        path = "/api/auth/dashboard-preference/"
+        def save(value):
+            return self.client.post(path, {"dashboardPreference": value, "userId": 999}, content_type="application/json")
+
+        self.assertEqual(save("employer").status_code, 401)
+        self.register()
+        self.login()
+        self.assertIsNone(self.client.get(reverse("api-me")).json()["dashboardPreference"])
+        self.assertEqual(save("freelancer").status_code, 200)
+        for invalid in ["Admin", None, [], "Employer"]:
+            self.assertEqual(save(invalid).status_code, 400)
+        self.client.logout()
+        self.login()
+        self.assertEqual(self.client.get(reverse("api-me")).json()["dashboardPreference"], "freelancer")
+        self.assertEqual(self.stored_row()[-1], "Regular")
 
     def test_register_single_word_name(self):
         self.assertEqual(self.register(fullName="Madonna").status_code, 201)

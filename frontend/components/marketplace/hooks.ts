@@ -54,19 +54,36 @@ export function useUnsavedChanges(dirty: boolean) {
 
 // اتصال بلادرنگ (WebSocket): handler با هر رویداد صدا زده می‌شود؛ status وضعیت اتصال است.
 // پس از هر اتصال مجدد onReconnect اجرا می‌شود تا رویدادهای از دست رفته با یک درخواست جبران شوند.
-export function useRealtime(handler: (event: RealtimeEvent) => void, onReconnect?: () => void) {
+export function useRealtime(handler: (event: RealtimeEvent) => void, onReconnect?: () => void, enabled = true) {
   const handlerRef = useRef(handler);
   const reconnectRef = useRef(onReconnect);
   useEffect(() => { handlerRef.current = handler; reconnectRef.current = onReconnect; });
   const [status, setStatus] = useState<RealtimeStatus>("connecting");
-  useEffect(() => subscribe(event => handlerRef.current(event)), []);
+  useEffect(() => enabled ? subscribe(event => handlerRef.current(event)) : undefined, [enabled]);
   useEffect(() => {
+    if (!enabled) return;
     let wasOpen: boolean | null = null;
     return subscribeStatus(next => {
       setStatus(next);
       if (next === "open" && wasOpen === false) reconnectRef.current?.();
       if (next !== "connecting") wasOpen = next === "open";
     });
-  }, []);
+  }, [enabled]);
   return status;
+}
+
+const refreshKinds = {
+  workspace: ["work_submitted", "revision_requested", "project_completed", "review_received"],
+  project: ["proposal_received", "proposal_accepted", "proposal_rejected", "project_completed"],
+  projects: ["proposal_received", "work_submitted", "project_completed"],
+  proposals: ["proposal_accepted", "proposal_rejected", "project_completed"],
+  workspaces: ["proposal_accepted", "message_received", "work_submitted", "revision_requested", "project_completed", "review_received"],
+};
+
+export function useMarketplaceRefresh(view: keyof typeof refreshKinds, refresh: () => void, projectId?: number, enabled = true) {
+  useRealtime(event => {
+    if (event.type !== "notification.new") return;
+    if (projectId !== undefined && event.notification.project?.id !== projectId) return;
+    if (refreshKinds[view].includes(event.notification.kind)) refresh();
+  }, refresh, enabled);
 }

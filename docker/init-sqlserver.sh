@@ -60,6 +60,7 @@ if [[ "$DB_NAME" != FreelanceMarketplaceDB ]]; then
 fi
 echo "Applying database/migration_assignment05.sql (idempotent)."
 "$SQLCMD" -C -S sqlserver -U sa -P "$MSSQL_SA_PASSWORD" -d "$DB_NAME" -b -I -i /schema/migration_assignment05.sql
+"$SQLCMD" -C -S sqlserver -U sa -P "$MSSQL_SA_PASSWORD" -d "$DB_NAME" -b -I -i /schema/migration_dashboard_preference.sql
 
 printf "IF NOT EXISTS (SELECT 1 FROM sys.sql_logins WHERE name = N'marketplace_app') CREATE LOGIN [marketplace_app] WITH PASSWORD = N'%s', CHECK_POLICY=ON, CHECK_EXPIRATION=OFF; ELSE ALTER LOGIN [marketplace_app] WITH PASSWORD = N'%s';\n" \
   "$DB_PASSWORD" "$DB_PASSWORD" > /tmp/marketplace-app-login.sql

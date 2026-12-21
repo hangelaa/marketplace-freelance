@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { marketplace, MarketplaceError, errorMessage } from "@/lib/api/marketplace";
 import { dateText, moneyText, numberText, pricingLabels } from "@/lib/marketplace";
 import type { ProjectReviews, ProjectWorkspace, Submission } from "@/types/marketplace";
-import { useRealtime, useResource, useUnsavedChanges } from "./hooks";
+import { useMarketplaceRefresh, useResource, useUnsavedChanges } from "./hooks";
 import { ConfirmDialog, EmptyState, ErrorState, FieldError, LoadingState, PageHeading, StatusBadge } from "./primitives";
 import { ProjectConversation } from "./project-conversation";
 import { ReviewList } from "./reputation";
@@ -35,9 +35,7 @@ export function ProjectWorkspaceView({ projectId }: { projectId: number }) {
   const busy = useRef(false);
   useUnsavedChanges(!!(description || url || note || feedback || rating));
   // تحویل، درخواست اصلاح، تکمیل یا نظر طرف مقابل: وضعیت فضای کاری بدون رفرش صفحه تازه می‌شود
-  useRealtime(event => {
-    if (event.type === "notification.new" && event.notification.project?.id === projectId && event.notification.kind !== "message_received" && !busy.current) void refresh();
-  });
+  useMarketplaceRefresh("workspace", () => { if (!busy.current) void refresh(); }, projectId);
   async function refresh() {
     const fresh = await resource.reload();
     const freshReviews = fresh?.status === "Completed" && reviews.data ? await reviews.reload() : true;

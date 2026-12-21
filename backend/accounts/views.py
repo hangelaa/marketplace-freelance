@@ -2,12 +2,16 @@ import json
 import re
 
 from django.contrib.auth import authenticate, login, logout
+from django.db import connection
 from django.http import JsonResponse
 from django.shortcuts import redirect, render
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_GET, require_POST
 
 from accounts import throttle
+
+DASHBOARD_PREFERENCES = ("employer", "freelancer")
+
 
 @ensure_csrf_cookie
 def login_page(request):
@@ -94,8 +98,28 @@ def api_logout(request):
     return JsonResponse({"ok": True, "next": "/login/"})
 
 
+@require_POST
+def api_dashboard_preference(request):
+    if not request.user.is_authenticated:
+        return JsonResponse({"error": "احراز هویت لازم است."}, status=401)
+    preference = (_payload(request) or {}).get("dashboardPreference")
+    if preference not in DASHBOARD_PREFERENCES:
+        return JsonResponse({"error": "انتخاب داشبورد نامعتبر است."}, status=400)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "UPDATE dbo.Users SET DashboardPreference = %s WHERE UserID = %s",
+            [preference, request.user.pk],
+        )
+    return JsonResponse({"ok": True, "dashboardPreference": preference})
+
+
 @require_GET
 def api_me(request):
     if not request.user.is_authenticated:
         return JsonResponse({"error": "احراز هویت لازم است."}, status=401)
-    return JsonResponse({"email": request.user.email, "name": request.user.full_name or request.user.email})
+    return JsonResponse({
+        "email": request.user.email,
+        "name": request.user.full_name or request.user.email,
+        "dashboardPreference": request.user.dashboard_preference,
+        "userType": request.user.user_type,
+    })
